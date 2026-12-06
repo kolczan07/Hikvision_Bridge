@@ -24,7 +24,7 @@ from .const import (
     RTSP_PORT_DEFAULT,
     SUBENTRY_CHANNEL_LINK,
 )
-from .runtime import event_reads, identity, recordings, sessions
+from .runtime import event_log, event_reads, identity, recordings, sessions
 from .runtime.bridge import DeviceBridge
 from .runtime.faults import BridgeFault
 from .runtime.playback import pick_source, sources
@@ -199,7 +199,7 @@ _RECORDER_JOIN = timedelta(seconds=10)
 # A recorder marker is dropped where Home Assistant knows the same cause: its own detection
 # sensors are the finer source (they name the kind and are marked read per user).
 _SAME_CAUSE = {
-    "motion": {"motion", "pir"},
+    "motion": {"motion", "pir", "target_person", "target_vehicle"},
     "event": {
         "intrusion",
         "line_crossing",
@@ -211,6 +211,49 @@ _SAME_CAUSE = {
     },
 }
 _OVERLAP_SLACK = timedelta(seconds=15)
+
+
+def _marker(kind: str, began: datetime, ended: datetime) -> dict[str, Any]:
+    return {
+        "entity_id": f"{_RECORDER_PREFIX}{kind}",
+        "kind": kind,
+        "start": began.isoformat(),
+        "end": max(ended, began + timedelta(seconds=1)).isoformat(),
+        "recorder": True,
+    }
+
+
+def _known_at(
+    known: list[dict[str, Any]], kinds: set[str], began: datetime, ended: datetime
+) -> bool:
+    """Whether Home Assistant already has a detection of one of the kinds at that time."""
+    return any(
+        ev["kind"] in kinds
+        and _time(ev["start"]) < ended + _OVERLAP_SLACK
+        and _time(ev["end"]) > began - _OVERLAP_SLACK
+        for ev in known
+    )
+
+
+async def _logged_events(
+    source: Any, channel_id: str, start: datetime, end: datetime, known: list[dict[str, Any]]
+) -> list[dict[str, Any]]:
+    """Markers from the recorder's event log, for the channel, where Home Assistant has none.
+
+    This is what a recorder that records around the clock offers: its files say nothing of
+    events, but its log has every detection.
+    """
+    if source is None:
+        return []
+    channel = int(source.track) // 100 if source.track.isdigit() else None
+    markers = []
+    for found in await event_log.detections(source.link, start, end):
+        if channel is not None and found.channel not in (None, channel):
+            continue
+        if _known_at(known, {found.kind, *_SAME_CAUSE.get(found.kind, ())}, found.start, found.end):
+            continue
+        markers.append(_marker(found.kind, found.start, found.end))
+    return markers
 
 
 def _recorder_events(
@@ -235,22 +278,8 @@ def _recorder_events(
                 merged.append([began, ended])
         covered = _SAME_CAUSE.get(kind, set())
         for began, ended in merged:
-            if any(
-                ev["kind"] in covered
-                and _time(ev["start"]) < ended + _OVERLAP_SLACK
-                and _time(ev["end"]) > began - _OVERLAP_SLACK
-                for ev in known
-            ):
-                continue
-            markers.append(
-                {
-                    "entity_id": f"{_RECORDER_PREFIX}{kind}",
-                    "kind": kind,
-                    "start": began.isoformat(),
-                    "end": max(ended, began + timedelta(seconds=1)).isoformat(),
-                    "recorder": True,
-                }
-            )
+            if not _known_at(known, covered, began, ended):
+                markers.append(_marker(kind, began, ended))
     return markers
 
 
@@ -288,7 +317,10 @@ async def ws_timeline(
             error = type(err).__name__
             _LOGGER.debug("No recordings list from the %s: %s", source.key, detail(err))
     events = await _events(hass, _event_entities(hass, bridge, msg["channel_id"]), start, end)
-    events = sorted(events + _recorder_events(found, events), key=lambda e: e["start"])
+    logged = await _logged_events(source, msg["channel_id"], start, end, events)
+    events = sorted(
+        events + logged + _recorder_events(found, events + logged), key=lambda e: e["start"]
+    )
     reads = event_reads.get(hass)
     connection.send_result(
         msg["id"],
