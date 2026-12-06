@@ -2,14 +2,14 @@
   "domain": "hikvision_bridge",
   "name": "Hikvision Bridge",
   "after_dependencies": ["ffmpeg", "frontend", "media_source", "panel_custom", "recorder", "stream"],
-  "codeowners": ["@yannik2480"],
+  "codeowners": ["@kolczan07"],
   "config_flow": true,
   "dependencies": ["http", "webhook"],
-  "documentation": "https://github.com/yannik2480/hikvision_bridge",
+  "documentation": "https://github.com/kolczan07/Hikvision_Bridge",
   "integration_type": "hub",
   "iot_class": "local_push",
-  "issue_tracker": "https://github.com/yannik2480/hikvision_bridge/issues",
+  "issue_tracker": "https://github.com/kolczan07/Hikvision_Bridge/issues",
   "loggers": ["aiohikvision"],
   "requirements": ["aiohikvision[isapi,scrambling]==0.2.0b4"],
-  "version": "0.9.26b6"
+  "version": "0.9.27"
 }

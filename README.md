@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="https://raw.githubusercontent.com/yannik2480/hikvision_bridge/main/custom_components/hikvision_bridge/brand/icon.png?v=2" alt="Hikvision Bridge logo" width="128">
+  <img src="https://raw.githubusercontent.com/kolczan07/Hikvision_Bridge/main/custom_components/hikvision_bridge/brand/icon.png?v=2" alt="Hikvision Bridge logo" width="128">
 </p>
 
 <h1 align="center">Hikvision Bridge</h1>
@@ -12,14 +12,16 @@
 
 <p align="center">
   <a href="https://hacs.xyz"><img src="https://img.shields.io/badge/HACS-Custom-41BDF5.svg" alt="HACS custom repository"></a>
-  <img src="https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2Fyannik2480%2Fhikvision_bridge%2Fmain%2Fcustom_components%2Fhikvision_bridge%2Fmanifest.json&query=%24.version&label=version&color=10306b" alt="Version">
+  <img src="https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2Fkolczan07%2FHikvision_Bridge%2Fmain%2Fcustom_components%2Fhikvision_bridge%2Fmanifest.json&query=%24.version&label=version&color=10306b" alt="Version">
   <img src="https://img.shields.io/badge/Home%20Assistant-2026.9%2B-14a898.svg" alt="Home Assistant 2026.9 or newer">
   <img src="https://img.shields.io/badge/languages-30-lightgrey.svg" alt="30 languages">
   <img src="https://img.shields.io/badge/license-Apache%202.0-blue.svg" alt="Apache 2.0 license">
 </p>
 
+> Fork of [yannik2480/hikvision_bridge](https://github.com/yannik2480/hikvision_bridge) by kolczan07: recorder-log event markers in the timeline, calendar limited to recorded days, per-event cards with pictures, aiohikvision 0.2. Updates come from this repository.
+
 <p align="center">
-  <a href="https://my.home-assistant.io/redirect/hacs_repository/?owner=yannik2480&repository=hikvision_bridge&category=integration"><img src="https://my.home-assistant.io/badges/hacs_repository.svg" alt="Open in HACS"></a>
+  <a href="https://my.home-assistant.io/redirect/hacs_repository/?owner=kolczan07&repository=Hikvision_Bridge&category=integration"><img src="https://my.home-assistant.io/badges/hacs_repository.svg" alt="Open in HACS"></a>
   <a href="https://my.home-assistant.io/redirect/config_flow_start/?domain=hikvision_bridge"><img src="https://my.home-assistant.io/badges/config_flow_start.svg" alt="Add integration"></a>
 </p>
 
@@ -33,7 +35,7 @@
 * **Careful with logins.** Hikvision locks users after failed logins, so a rejected password is never retried in a loop.
 
 <p align="center">
-  <img src="https://raw.githubusercontent.com/yannik2480/hikvision_bridge/main/images/architecture.svg" alt="Home Assistant talks ISAPI to the recorder; cameras can also be reached directly; Hik-Connect is optional" width="820">
+  <img src="https://raw.githubusercontent.com/kolczan07/Hikvision_Bridge/main/images/architecture.svg" alt="Home Assistant talks ISAPI to the recorder; cameras can also be reached directly; Hik-Connect is optional" width="820">
 </p>
 
 ## What you get
@@ -57,9 +59,9 @@
 | Actions | `add_center_links`, `isapi_request` (read-only unless confirmed), `ptz_move`, `ptz_preset`, `set_notification_host`, `search_recordings`, `download_recording`, `cloud_create_area`, `cloud_update_area`, `cloud_delete_area` |
 
 <p align="center">
-  <img src="https://raw.githubusercontent.com/yannik2480/hikvision_bridge/main/images/configuration.png" alt="Device page, Configuration: detection switches, alarm input, image settings, siren, strobe light and audio" width="300">
+  <img src="https://raw.githubusercontent.com/kolczan07/Hikvision_Bridge/main/images/configuration.png" alt="Device page, Configuration: detection switches, alarm input, image settings, siren, strobe light and audio" width="300">
   &nbsp;
-  <img src="https://raw.githubusercontent.com/yannik2480/hikvision_bridge/main/images/controls-sensors.png" alt="Device page, Controls and Sensors: alarm outputs, detections, streams and recording status" width="300">
+  <img src="https://raw.githubusercontent.com/kolczan07/Hikvision_Bridge/main/images/controls-sensors.png" alt="Device page, Controls and Sensors: alarm outputs, detections, streams and recording status" width="300">
 </p>
 
 ### Image settings
@@ -215,7 +217,7 @@ Quality defaults to **Auto**:
   4K recordings.
 
 <p align="center">
-  <img src="https://raw.githubusercontent.com/yannik2480/hikvision_bridge/main/images/panel-mockup.jpg" alt="Mockup of the Hikvision panel: camera list, live picture, controls and day timeline" width="820"><br>
+  <img src="https://raw.githubusercontent.com/kolczan07/Hikvision_Bridge/main/images/panel-mockup.jpg" alt="Mockup of the Hikvision panel: camera list, live picture, controls and day timeline" width="820"><br>
   <sub><b>Mockup</b> (AI-generated illustration of the layout, not a screenshot; labels and picture are not real)</sub>
 </p>
 
@@ -242,7 +244,7 @@ the first.
 3. Click **Add integration** above, or go to **Settings → Devices & services → Add integration → Hikvision Bridge**.
 
 If the integration doesn't show up in the HACS search yet, add it as a custom repository:
-HACS → three-dot menu → **Custom repositories** → `https://github.com/yannik2480/hikvision_bridge`
+HACS → three-dot menu → **Custom repositories** → `https://github.com/kolczan07/Hikvision_Bridge`
 with category **Integration**.
 
 ### Manual
@@ -338,7 +340,7 @@ area gets a new id (returned by the action) and a new panel entity. If creating 
 restored. Deleted areas remove their panel.
 
 <p align="center">
-  <img src="https://raw.githubusercontent.com/yannik2480/hikvision_bridge/main/images/arming-area.png" alt="Cloud security area alarm control panel entity" width="400">
+  <img src="https://raw.githubusercontent.com/kolczan07/Hikvision_Bridge/main/images/arming-area.png" alt="Cloud security area alarm control panel entity" width="400">
 </p>
 
 ### Options
@@ -598,4 +600,4 @@ from English and German the texts are machine-assisted; corrections are welcome 
 
 ## License
 
-[Apache License 2.0](https://github.com/yannik2480/hikvision_bridge/blob/main/LICENSE). The panel includes [hls.js](https://github.com/video-dev/hls.js) (Apache License 2.0, see [`hls.js.LICENSE.txt`](https://github.com/yannik2480/hikvision_bridge/blob/main/custom_components/hikvision_bridge/frontend/hls.js.LICENSE.txt)).
+[Apache License 2.0](https://github.com/kolczan07/Hikvision_Bridge/blob/main/LICENSE). The panel includes [hls.js](https://github.com/video-dev/hls.js) (Apache License 2.0, see [`hls.js.LICENSE.txt`](https://github.com/kolczan07/Hikvision_Bridge/blob/main/custom_components/hikvision_bridge/frontend/hls.js.LICENSE.txt)).

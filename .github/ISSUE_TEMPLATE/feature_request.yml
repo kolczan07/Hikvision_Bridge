@@ -1,7 +1,7 @@
 name: Feature request
 description: Suggest a new feature or device support
 labels: [feature request]
-assignees: [yannik2480]
+assignees: [kolczan07]
 body:
   - type: textarea
     id: description
