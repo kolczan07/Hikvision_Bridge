@@ -6,6 +6,7 @@ import asyncio
 import base64
 import binascii
 from collections import OrderedDict
+from datetime import UTC, datetime, timedelta
 import math
 import re
 from urllib.parse import parse_qsl, urlsplit
@@ -40,6 +41,11 @@ _LOGGER = scrubbed_logger(__name__)
 
 RECORDING_URL = "/api/hikvision_bridge/recording/{entry_id}/{channel_id}/{source}/{fmt}/{token}"
 THUMBNAIL_URL = "/api/hikvision_bridge/thumbnail/{entry_id}/{channel_id}/{source}/{token}"
+FRAME_URL = "/api/hikvision_bridge/frame/{entry_id}/{channel_id}/{source}/{moment}"
+# The picture of a moment is cut from this much of the recording, read from the moment on.
+FRAME_SPAN = timedelta(seconds=4)
+# Nothing is recorded before this (seconds since 1970) or after the year 2100.
+FRAME_MIN, FRAME_MAX = 946_684_800, 4_102_444_800
 _PLAYBACK_URI = re.compile(r"^rtsp://[^/\s]+/Streaming/tracks/\d+/?\?[^\s<>]*$", re.IGNORECASE)
 THUMBNAIL_CACHE = 256
 # Formats streamed as fragmented MP4, whose header gets the length (see DurationStamp).
@@ -441,11 +447,15 @@ class ThumbnailView(HomeAssistantView):
         self, request: web.Request, entry_id: str, channel_id: str, source: str, token: str
     ) -> web.Response:
         hass = request.app[KEY_HASS]
-        key = f"{entry_id}/{channel_id}/{source}/{token}"
         uri = decode_token(token)
         found = _find_source(hass, entry_id, channel_id, source)
         if uri is None or found is None:
             return web.Response(status=404)
+        return await self._answer(hass, f"{entry_id}/{channel_id}/{source}/{token}", found[1], uri)
+
+    async def _answer(
+        self, hass: HomeAssistant, key: str, playback: PlaybackSource, uri: str
+    ) -> web.Response:
         if (cached := self._cache.get(key)) is not None:
             self._cache.move_to_end(key)
             if not cached:
@@ -453,7 +463,6 @@ class ThumbnailView(HomeAssistantView):
             return web.Response(
                 body=cached, content_type="image/jpeg", headers={"Cache-Control": "max-age=86400"}
             )
-        _, playback = found
         try:
             image = await self._picture(hass, playback, uri)
         except (BridgeFault, FileNotFoundError, TimeoutError) as err:
@@ -464,6 +473,37 @@ class ThumbnailView(HomeAssistantView):
             return web.Response(status=404)
         return web.Response(
             body=image, content_type="image/jpeg", headers={"Cache-Control": "max-age=86400"}
+        )
+
+
+class FrameView(ThumbnailView):
+    """The picture of a camera at a moment of its recordings, such as a detection.
+
+    The clip list shows a recorder that records around the clock one card per detection
+    instead of one for the whole day; the picture of a card is the moment the detection began,
+    not the start of the file the moment is in.
+    """
+
+    url = FRAME_URL
+    name = "api:hikvision_bridge:frame"
+
+    async def get(  # type: ignore[override]
+        self, request: web.Request, entry_id: str, channel_id: str, source: str, moment: str
+    ) -> web.Response:
+        hass = request.app[KEY_HASS]
+        try:
+            seconds = int(moment)
+        except ValueError:
+            return web.Response(status=404)
+        found = _find_source(hass, entry_id, channel_id, source)
+        if found is None or not FRAME_MIN < seconds < FRAME_MAX:
+            return web.Response(status=404)
+        playback = found[1]
+        began = datetime.fromtimestamp(seconds, UTC)
+        wall = await recordings.wall_offset(playback.link)
+        uri = sessions.playback_uri(playback, began, began + FRAME_SPAN, wall)
+        return await self._answer(
+            hass, f"{entry_id}/{channel_id}/{source}/{seconds}", playback, uri
         )
 
 
@@ -573,5 +613,6 @@ def _abort(request: web.Request) -> None:
 def async_register_views(hass: HomeAssistant) -> None:
     hass.http.register_view(RecordingView())
     hass.http.register_view(ThumbnailView())
+    hass.http.register_view(FrameView())
     hass.http.register_view(SessionView())
     hass.http.register_view(VodView())

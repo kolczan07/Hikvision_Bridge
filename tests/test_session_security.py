@@ -12,7 +12,7 @@ import pytest
 
 from custom_components.hikvision_bridge.const import DOMAIN
 from custom_components.hikvision_bridge.runtime import sessions
-from custom_components.hikvision_bridge.views import ThumbnailView, encode_token
+from custom_components.hikvision_bridge.views import FrameView, ThumbnailView, encode_token
 from tests.test_panel import HLS, START, _script, _setup
 
 
@@ -138,3 +138,15 @@ async def test_thumbnail_cache_needs_valid_source(hass: HomeAssistant, serve) ->
     assert (await view.get(request, entry.entry_id, "9", "card", token)).status == 404
     assert (await view.get(request, "gone", "1", "card", token)).status == 404
     assert (await view.get(request, entry.entry_id, "1", "card", "!!")).status == 404
+
+
+async def test_frame_view_needs_valid_source_and_moment(hass: HomeAssistant, serve) -> None:
+    _, entry = await _setup(hass, serve)
+    view = FrameView()
+    request = SimpleNamespace(app={KEY_HASS: hass})
+    view._cache[f"{entry.entry_id}/1/card/1767225600"] = b"jpeg"
+    assert (await view.get(request, entry.entry_id, "1", "card", "1767225600")).body == b"jpeg"
+    assert (await view.get(request, entry.entry_id, "9", "card", "1767225600")).status == 404
+    assert (await view.get(request, "gone", "1", "card", "1767225600")).status == 404
+    assert (await view.get(request, entry.entry_id, "1", "card", "abc")).status == 404
+    assert (await view.get(request, entry.entry_id, "1", "card", "5")).status == 404

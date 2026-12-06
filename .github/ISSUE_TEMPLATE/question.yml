@@ -1,7 +1,7 @@
 name: Question
 description: Ask how something works
 labels: [question]
-assignees: [yannik2480]
+assignees: [kolczan07]
 body:
   - type: textarea
     id: question

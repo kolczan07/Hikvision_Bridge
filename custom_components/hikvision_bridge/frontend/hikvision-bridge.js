@@ -172,6 +172,40 @@ function clipsOf(recordings) {
   return clips;
 }
 
+// A recorder that records around the clock keeps a day in one recording, which is no use as a
+// card of the clip list. Such a recording (longer than LONG_CLIP) with detections in it is shown
+// as one card per detection (those less than EVENT_GAP apart are one), the picture being the
+// moment it began and the video starting EVENT_LEAD before it.
+const LONG_CLIP = 15 * 60e3;
+const EVENT_GAP = 20e3;
+const EVENT_LEAD = 5e3;
+const FRAME_DELAY = 2e3;
+function eventCards(clip, events) {
+  const groups = [];
+  for (const ev of [...events].sort((a, b) => a.start - b.start)) {
+    const last = groups[groups.length - 1];
+    if (last && ev.start - last.end <= EVENT_GAP) {
+      last.end = Math.max(last.end, ev.end);
+      last.events.push(ev);
+      continue;
+    }
+    groups.push({ start: ev.start, end: ev.end, events: [ev] });
+  }
+  return groups.map((group) => {
+    const start = Math.max(group.start, clip.start);
+    const end = Math.min(Math.max(group.end, start + 1e3), clip.end);
+    return {
+      start,
+      end,
+      kind: clip.kind,
+      token: clip.token,
+      seek: Math.max(clip.start, start - EVENT_LEAD),
+      moment: Math.min(start + FRAME_DELAY, end),
+      events: [...new Set(group.events.map((ev) => ev.kind))].sort((a, b) => eventRank(b) - eventRank(a)),
+    };
+  });
+}
+
 // The view of the timeline area the user chose last: the timeline or the clip list.
 const VIEW_KEY = `${DOMAIN}.view`;
 function savedView() {
@@ -2481,15 +2515,25 @@ class Viewer {
       [...new Set(this.data.events.filter((ev) => ev.start < clip.end && ev.end >= clip.start).map((ev) => ev.kind))].sort(
         (a, b) => eventRank(b) - eventRank(a),
       );
+    const frame = (moment) =>
+      `/api/${DOMAIN}/frame/${camera.entry_id}/${camera.channel_id}/${source}/${Math.floor(moment / 1000)}`;
     this._clips = camera && source
-      ? clipsOf(this.data.recordings).map((clip) => ({
-          ...clip,
-          events: eventKinds(clip),
-          thumb: `/api/${DOMAIN}/thumbnail/${camera.entry_id}/${camera.channel_id}/${source}/${clip.token}`,
-        }))
+      ? clipsOf(this.data.recordings).flatMap((clip) => {
+          const inside = this.data.events.filter((ev) => ev.start < clip.end && ev.end >= clip.start);
+          if (clip.end - clip.start > LONG_CLIP && inside.length) {
+            return eventCards(clip, inside).map((card) => ({ ...card, thumb: frame(card.moment) }));
+          }
+          return [
+            {
+              ...clip,
+              events: eventKinds(clip),
+              thumb: `/api/${DOMAIN}/thumbnail/${camera.entry_id}/${camera.channel_id}/${source}/${clip.token}`,
+            },
+          ];
+        })
       : [];
     const signature = `${camera ? `${camera.entry_id}/${camera.channel_id}/${source}` : ""}#${this._clips
-      .map((c) => `${c.start}|${c.end}|${c.kind}|${c.token}|${c.events.join(",")}`)
+      .map((c) => `${c.start}|${c.end}|${c.kind}|${c.token}|${c.moment ?? ""}|${c.events.join(",")}`)
       .join(";")}`;
     if (!force && signature === this._clipSignature) return;
     this._clipSignature = signature;
@@ -2848,7 +2892,7 @@ class Viewer {
         break;
       case "clip": {
         const clip = this._clips[Number(e.target.closest("[data-action]").dataset.index)];
-        if (clip) this.seek(new Date(clip.start));
+        if (clip) this.seek(new Date(clip.seek ?? clip.start));
         break;
       }
       case "live":
