@@ -38,6 +38,8 @@ LOOK_BACK = timedelta(hours=3)
 LOOK_AHEAD = timedelta(hours=6)
 # Events marked read in one message; a clip opened at a time holds only a few.
 MAX_MARKED = 200
+# Entity id of a marker that comes from the recorder: there is no sensor behind it.
+_RECORDER_PREFIX = "recorder:"
 
 _CHANNEL = {
     vol.Required("entry_id"): str,
@@ -189,6 +191,69 @@ def _event(entity_id: str, kind: str, start: datetime, end: datetime) -> dict[st
     }
 
 
+# Recording kinds the recorder itself files by cause. A continuous or manual file says
+# nothing about what happened, so only these become markers on the timeline.
+_RECORDER_EVENT_KINDS = ("motion", "alarm", "event")
+# Recorder files of one cause this close together are one marker.
+_RECORDER_JOIN = timedelta(seconds=10)
+# A recorder marker is dropped where Home Assistant knows the same cause: its own detection
+# sensors are the finer source (they name the kind and are marked read per user).
+_SAME_CAUSE = {
+    "motion": {"motion", "pir"},
+    "event": {
+        "intrusion",
+        "line_crossing",
+        "region_entrance",
+        "region_exiting",
+        "scene_change",
+        "target_person",
+        "target_vehicle",
+    },
+}
+_OVERLAP_SLACK = timedelta(seconds=15)
+
+
+def _recorder_events(
+    found: list[recordings.Recording], known: list[dict[str, Any]]
+) -> list[dict[str, Any]]:
+    """Markers from the kind the recorder gave its files, where Home Assistant has none.
+
+    Home Assistant's history only holds what happened while this integration was running
+    and the recorder database keeps (10 days by default). The recorder's own files carry the
+    cause they were recorded for, for as long as the disk holds them.
+    """
+    markers: list[dict[str, Any]] = []
+    for kind in _RECORDER_EVENT_KINDS:
+        spans = sorted(
+            ((r.start, r.end) for r in found if r.kind == kind), key=lambda span: span[0]
+        )
+        merged: list[list[datetime]] = []
+        for began, ended in spans:
+            if merged and began - merged[-1][1] <= _RECORDER_JOIN:
+                merged[-1][1] = max(merged[-1][1], ended)
+            else:
+                merged.append([began, ended])
+        covered = _SAME_CAUSE.get(kind, set())
+        for began, ended in merged:
+            if any(
+                ev["kind"] in covered
+                and _time(ev["start"]) < ended + _OVERLAP_SLACK
+                and _time(ev["end"]) > began - _OVERLAP_SLACK
+                for ev in known
+            ):
+                continue
+            markers.append(
+                {
+                    "entity_id": f"{_RECORDER_PREFIX}{kind}",
+                    "kind": kind,
+                    "start": began.isoformat(),
+                    "end": max(ended, began + timedelta(seconds=1)).isoformat(),
+                    "recorder": True,
+                }
+            )
+    return markers
+
+
 @websocket_api.websocket_command(
     {
         vol.Required("type"): f"{DOMAIN}/timeline",
@@ -223,6 +288,7 @@ async def ws_timeline(
             error = type(err).__name__
             _LOGGER.debug("No recordings list from the %s: %s", source.key, detail(err))
     events = await _events(hass, _event_entities(hass, bridge, msg["channel_id"]), start, end)
+    events = sorted(events + _recorder_events(found, events), key=lambda e: e["start"])
     reads = event_reads.get(hass)
     connection.send_result(
         msg["id"],
@@ -239,7 +305,12 @@ async def ws_timeline(
                 for r in found
             ],
             "events": [
-                {**ev, "read": reads.is_read(connection.user.id, ev["entity_id"], ev["start"])}
+                {
+                    **ev,
+                    # Markers of the recorder have no sensor to keep a read state for.
+                    "read": ev.get("recorder")
+                    or reads.is_read(connection.user.id, ev["entity_id"], ev["start"]),
+                }
                 for ev in events
             ],
         },
