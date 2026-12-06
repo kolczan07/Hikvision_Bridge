@@ -267,7 +267,12 @@ async def test_cameras_and_timeline(hass: HomeAssistant, serve, hass_ws_client) 
     assert timeline["source"] == "card"
     assert [r["kind"] for r in timeline["recordings"]] == ["continuous", "motion"]
     assert all(r["token"] for r in timeline["recordings"])
-    assert timeline["events"] == []
+    # No detection sensor has fired; the motion file of the recorder still marks its cause.
+    [marker] = timeline["events"]
+    assert marker["kind"] == "motion"
+    assert marker["entity_id"] == "recorder:motion"
+    assert marker["read"] is True
+    assert marker["start"] == timeline["recordings"][1]["start"]
 
     # Detection sensors map to their plain kind, so the panel finds a colour and symbol for each.
     from custom_components.hikvision_bridge.websocket import _event_entities  # noqa: PLC0415
