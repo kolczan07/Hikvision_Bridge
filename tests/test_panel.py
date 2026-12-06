@@ -344,7 +344,7 @@ async def test_timeline_markers_from_the_recorder_log(
     events = answer_ws["result"]["events"]
     # Channel 1 only; the person the log names wins over the plain motion file at 30 min.
     assert [(e["kind"], e["entity_id"], e["read"]) for e in events if e["start"] < stamp(20)] == [
-        ("target_person", "recorder:target_person", True)
+        ("target_human", "recorder:target_human", True)
     ]
     assert seen
     assert "log.std-cgi.com/Alarm" in seen[0]

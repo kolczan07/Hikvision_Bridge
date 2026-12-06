@@ -114,7 +114,7 @@ def _kind(name: str, text: str) -> str:
     if kind == "motion":
         seen = text.lower()
         if any(word in seen for word in _PERSON):
-            return "target_person"
+            return "target_human"
         if any(word in seen for word in _VEHICLE):
             return "target_vehicle"
     return kind

@@ -199,14 +199,14 @@ _RECORDER_JOIN = timedelta(seconds=10)
 # A recorder marker is dropped where Home Assistant knows the same cause: its own detection
 # sensors are the finer source (they name the kind and are marked read per user).
 _SAME_CAUSE = {
-    "motion": {"motion", "pir", "target_person", "target_vehicle"},
+    "motion": {"motion", "pir", "target_human", "target_vehicle"},
     "event": {
         "intrusion",
         "line_crossing",
         "region_entrance",
         "region_exiting",
         "scene_change",
-        "target_person",
+        "target_human",
         "target_vehicle",
     },
 }
