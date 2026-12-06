@@ -67,7 +67,7 @@ def test_pair_joins_starts_and_stops_and_names_what_was_seen() -> None:
     now = datetime(2026, 12, 6, 12, 8, tzinfo=UTC)
     found = event_log.pair(entries, START, END, now)
     assert [(d.channel, d.kind) for d in found] == [
-        (2, "target_person"),
+        (2, "target_human"),
         (2, "target_vehicle"),
         (1, "motion"),
     ]
