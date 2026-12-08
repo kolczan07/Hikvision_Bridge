@@ -1753,8 +1753,7 @@ class Calendar {
     for (let day = 1; day <= count; day += 1) {
       const date = new Date(year, index, day);
       const classes = ["cal-day"];
-      // Not "today": the toolbar button of that name is hidden by a rule that would hide this cell.
-      if (date.getTime() === today.getTime()) classes.push("cal-today");
+      if (date.getTime() === today.getTime()) classes.push("cal-today"); // not "today", see .controls .today
       if (date.getTime() === this.selected.getTime()) classes.push("selected");
       cells.push(
         `<button class="${classes.join(" ")}" data-day="${isoDay(date)}"${date > today ? " disabled" : ""}>${day}</button>`

@@ -120,6 +120,7 @@
           "event_path": "Jak přicházejí události",
           "hold_seconds": "Držet detekce zapnuté po dobu (sekundy)",
           "access_log_seconds": "Přístupový protokol dveřní stanice každých (sekund)",
+          "door_contact_inverted": "Dveřní kontakt hlásí opačně",
           "rtsp_port": "Port RTSP (volitelný)",
           "rtsp_transport": "Přenos RTSP",
           "target_sensors": "Samostatné senzory pro osoby a vozidla",
@@ -138,6 +139,7 @@
           "event_path": "Stream událostí nevyžaduje žádnou změnu v zařízení. Webhook vyžaduje, aby zařízení odesílalo do Home Assistant.",
           "hold_seconds": "Zařízení u mnoha detekcí hlásí jen začátek; senzor zůstane zapnutý tak dlouho po posledním hlášení.",
           "access_log_seconds": "Dveřní stanice ukládají události sabotáže a přístupu do protokolu, který Home Assistant čte v tomto intervalu (2 až 60 sekund). Kratší interval znamená rychlejší události, ale více dotazů na zařízení.",
+          "door_contact_inverted": "Zapněte, pokud kontakt hlásí otevřeno, když jsou dveře zavřené. Záleží na typu kontaktu a jeho zapojení.",
           "playback": "Záznamy jsou v H.265 nebo H.264. „MP4 jak bylo nahráno“ začne hned, ale prohlížeče přehrávají H.265 jen s hardwarovou podporou. „Převést na H.264“ funguje všude a hodně zatěžuje procesor. „Streamovat ze zařízení“ nechá zařízení přehrát záznam přes RTSP. „S posouváním“ ukáže celou délku záznamu a umožní přejít kamkoli, jako panel.",
           "recording_clock": "Hodiny, podle kterých zařízení udává časy svých záznamů. „Automaticky“ je zjistí samo. Pokud se časová osa a přehrávaný záznam liší o posun vašeho časového pásma, zvolte druhé hodiny.",
           "stream_key": "Slouží k dešifrování záznamů a místního živého videa H.264 při zapnutém šifrování streamu. Zadejte sem ověřovací kód zařízení, abyste zapnuli živé dešifrování; zvuk a šifrované živé video H.265 nejsou podporovány. Záznamy mohou použít i kód načtený ze zařízení.",
@@ -243,6 +245,25 @@
       }
     }
   },
+  "device_automation": {
+    "trigger_type": {
+      "motion": "Pohyb",
+      "pir": "PIR",
+      "intrusion": "Vniknutí",
+      "line_crossing": "Překročení čáry",
+      "region_entrance": "Vstup do oblasti",
+      "region_exiting": "Výstup z oblasti",
+      "face": "Obličej",
+      "anpr": "SPZ",
+      "tamper": "Sabotáž",
+      "scene_change": "Změna scény",
+      "defocus": "Rozostření",
+      "audio_exception": "Anomálie zvuku",
+      "video_loss": "Ztráta videa",
+      "doorbell": "Zvonek",
+      "io": "Alarmový vstup"
+    }
+  },
   "entity": {
     "binary_sensor": {
       "motion": {
@@ -313,6 +334,12 @@
       },
       "doorbell_ringing": {
         "name": "Zvonek zvoní"
+      },
+      "door_contact": {
+        "name": "Dveřní kontakt"
+      },
+      "door_contact_numbered": {
+        "name": "Dveřní kontakt {door}"
       }
     },
     "light": {
@@ -379,6 +406,12 @@
       },
       "privacy_mask": {
         "name": "Maska soukromí"
+      },
+      "holiday": {
+        "name": "Svátek {name}"
+      },
+      "holiday_numbered": {
+        "name": "Svátek {number}"
       }
     },
     "camera": {
@@ -494,6 +527,15 @@
           "ringing": "Zvoní",
           "on_call": "Probíhá hovor"
         }
+      },
+      "main_stream_codec": {
+        "name": "Kodek – hlavní stream"
+      },
+      "sub_stream_codec": {
+        "name": "Kodek – vedlejší stream"
+      },
+      "third_stream_codec": {
+        "name": "Kodek – třetí stream"
       }
     },
     "button": {
@@ -739,6 +781,9 @@
       },
       "anpr_plate_picture": {
         "name": "Snímek SPZ"
+      },
+      "detection_picture": {
+        "name": "Poslední detekce"
       }
     }
   },
@@ -812,6 +857,10 @@
     "live_decryption_failed": {
       "title": "{device}: živé video nelze dešifrovat",
       "description": "Zařízení odmítlo přihlášení k živému streamu, nabídlo pouze nešifrované ověření Basic, nebo ověřovací kód neodpovídá streamu. Živé video zůstane vypnuté, aby nedošlo k zablokování přihlášení. Zkontrolujte ověřovací kód v možnostech a přihlašovací údaje zařízení a poté integraci znovu načtěte."
+    },
+    "event_slots_full": {
+      "title": "{source}: proud událostí odmítnut, všechna místa obsazena",
+      "description": "Zařízení odmítá proud událostí s kódem deployExceedMax: všechna jeho místa pro proud událostí (aktivace) jsou obsazena. Místo drží jiný klient (otevřené webové rozhraní, jiný program), nebo si ho zařízení ponechalo pro dřívější spojení, jak to dělají některé rekordéry po restartu Home Assistant. Události nepřicházejí, dokud se místo neuvolní; integrace to dál zkouší. Restart zařízení místo uvolní. Cesta událostí přes webhook v možnostech žádné místo nepotřebuje."
     }
   },
   "exceptions": {
@@ -892,6 +941,9 @@
     },
     "device_not_ready": {
       "message": "Zařízení teď není nastavené. Zkontrolujte, zda je dostupné, a zkuste to znovu."
+    },
+    "restart_needs_link": {
+      "message": "Tato kamera je dostupná jen přes rekordér. Restartujte rekordér, nebo kameru nejprve připojte přímo."
     }
   },
   "selector": {
@@ -1109,6 +1161,16 @@
         "preset": {
           "name": "Předvolba",
           "description": "Číslo předvolby."
+        }
+      }
+    },
+    "restart_device": {
+      "name": "Restartovat zařízení",
+      "description": "Restartuje kameru nebo rekordér. Minutu nebo dvě nebude dostupné.",
+      "fields": {
+        "device_id": {
+          "name": "Zařízení",
+          "description": "Rekordér, kamera nebo kanál s přímým připojením ke kameře."
         }
       }
     },

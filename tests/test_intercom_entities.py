@@ -6,20 +6,27 @@ import asyncio
 from datetime import UTC, datetime, timedelta
 import json
 import logging
+import re
 import time
 
 from aiohikvision.isapi.wire.feed import frame_from_json, frame_from_xml
 from aiohikvision.isapi.wire.xmlview import parse
 from aiohikvision.parsers.vocabulary import Kind, canonical
 from aiohttp import web
-from homeassistant.const import STATE_OFF, STATE_ON, STATE_UNAVAILABLE
+from homeassistant.const import STATE_OFF, STATE_ON, STATE_UNAVAILABLE, STATE_UNKNOWN
 from homeassistant.core import HomeAssistant
+from homeassistant.data_entry_flow import FlowResultType
 from homeassistant.helpers import entity_registry as er
 import pytest
 from pytest_homeassistant_custom_component.common import async_capture_events
+import voluptuous as vol
 
-from custom_components.hikvision_bridge.const import BUS_EVENT, OPT_ACCESS_LOG_SECONDS
-from custom_components.hikvision_bridge.runtime import bridge as bridge_mod
+from custom_components.hikvision_bridge.const import (
+    BUS_EVENT,
+    OPT_ACCESS_LOG_SECONDS,
+    OPT_DOOR_CONTACT_INVERTED,
+)
+from custom_components.hikvision_bridge.runtime import bridge as bridge_mod, door_contacts
 from custom_components.hikvision_bridge.runtime.bridge import MAIN_FEED, DeviceBridge
 from custom_components.hikvision_bridge.runtime.router import DEVICE_SCOPE
 from tests.conftest import device_entry
@@ -351,11 +358,22 @@ async def test_door_station_access_log_delivers_new_entries(
     assert bridge.access_log.supported
     assert not [e for e in bus if e.data["raw_type"].startswith("acs_")]  # backlog skipped
 
-    log.extend([_log_entry(41, 1, 0x404), _log_entry(42, 5, 37), _log_entry(43, 3, 0x70)])
+    log.extend(
+        [
+            _log_entry(41, 1, 0x404),
+            _log_entry(42, 5, 37),
+            _log_entry(43, 3, 0x70),  # remote login: the integration's own (#109)
+            _log_entry(44, 3, 0x400),  # remote open of a door
+        ]
+    )
     await bridge.async_poll_access_log()
     await hass.async_block_till_done()
     delivered = [(e.data["kind"], e.data["raw_type"], e.data["state"]) for e in bus]
-    assert delivered == [("tamper", "tamper", "active"), ("other", "acs_3_112", "active")]
+    assert delivered == [("tamper", "tamper", "active"), ("other", "remote_open_door", "active")]
+    assert [(e.data["door"], e.data["major"], e.data["minor"], e.data["access"]) for e in bus] == [
+        (1, 1, 0x404, "tamper"),
+        (1, 3, 0x400, "remote"),
+    ]
     assert bridge.router.is_active(DEVICE_SCOPE, Kind.TAMPER.value)
 
     bus.clear()
@@ -392,7 +410,7 @@ async def test_door_station_access_entries_change_the_access_event_entity(
     await hass.async_block_till_done()
     bridge: DeviceBridge = entry.runtime_data
 
-    log.extend([_log_entry(4, 1, 0x404), _log_entry(5, 5, 37), _log_entry(6, 3, 0x70)])
+    log.extend([_log_entry(4, 5, 0x17), _log_entry(5, 5, 37), _log_entry(6, 3, 0x78)])
     await bridge.async_poll_access_log()
     await hass.async_block_till_done()
 
@@ -400,8 +418,51 @@ async def test_door_station_access_entries_change_the_access_event_entity(
     state = hass.states.get(access.entity_id)
     assert state.state != STATE_UNAVAILABLE
     assert state.attributes["event_type"] == "access"
-    assert state.attributes["raw_type"] == "acs_3_112"  # the last one, the bell is not one
+    # The exit button; the bell is not one, nor the status read of the integration (#109).
+    assert state.attributes["raw_type"] == "exit_button"
     assert state.attributes["kind"] == "other"
+    assert state.attributes["door"] == 1
+    assert (state.attributes["major"], state.attributes["minor"]) == (5, 0x17)
+    assert state.attributes["access"] == "exit_button"
+
+    await hass.config_entries.async_unload(entry.entry_id)
+    await hass.async_block_till_done()
+
+
+async def test_door_station_logged_motion_is_motion_not_access(hass: HomeAssistant, serve) -> None:
+    # #109: a DS-KD8003-IME1(B) logs the motion of its camera as major 1, minor 3 every few
+    # minutes. That is the camera's motion, and must not fire the access event entity.
+    device = FakeDevice("camera_g2")
+    device.documents.update(
+        {
+            "/ISAPI/System/deviceInfo": DEVICE_INFO_INTERCOM,
+            "/ISAPI/VideoIntercom/capabilities": INTERCOM_CAPS,
+            "/ISAPI/AccessControl/RemoteControl/door/capabilities": DOOR_CAPS,
+            "/ISAPI/VideoIntercom/callStatus?format=json": json.dumps(
+                {"CallStatus": {"status": "idle"}}
+            ),
+        }
+    )
+    log = [_log_entry(n, 5, 75) for n in range(1, 4)]
+    _access_log(device, log)
+    server = await serve(device)
+    entry = device_entry(server, device)
+    entry.add_to_hass(hass)
+    bus = async_capture_events(hass, BUS_EVENT)
+    await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    bridge: DeviceBridge = entry.runtime_data
+    assert "1" in bridge.profile.channels
+
+    log.append(_log_entry(4, 1, 3))
+    await bridge.async_poll_access_log()
+    await hass.async_block_till_done()
+
+    delivered = [(e.data["kind"], e.data["channel"], e.data["raw_type"]) for e in bus]
+    assert delivered == [("motion", "1", "VMD")]
+    assert bridge.router.is_active("1", Kind.MOTION.value)
+    access = _entity(hass, entry, "event", "_access_events")
+    assert hass.states.get(access.entity_id).state == STATE_UNKNOWN  # never fired
 
     await hass.config_entries.async_unload(entry.entry_id)
     await hass.async_block_till_done()
@@ -541,5 +602,218 @@ async def test_intercom_multi_door(hass: HomeAssistant, serve) -> None:
     assert (method, path) == ("PUT", "/ISAPI/AccessControl/RemoteControl/door/2")
     assert "<cmd>open</cmd>" in body
 
+    await hass.config_entries.async_unload(entry.entry_id)
+    await hass.async_block_till_done()
+
+
+def _work_status(*magnetic: int) -> str:
+    """AcsWorkStatus the way a door station answers it (DS-KV8113, #105)."""
+    doors = len(magnetic)
+    return json.dumps(
+        {
+            "AcsWorkStatus": {
+                "doorLockStatus": [0] * doors,
+                "doorStatus": [4] * doors,
+                "magneticStatus": list(magnetic),
+            }
+        }
+    )
+
+
+def test_door_contact_values() -> None:
+    assert door_contacts.parse(_work_status(1, 0)) == (1, 0)
+    assert door_contacts.parse('{"AcsWorkStatus": {"doorStatus": [4]}}') is None
+    assert door_contacts.parse("not json") is None
+    assert door_contacts.parse(None) is None
+    assert door_contacts.parse('{"AcsWorkStatus": {"magneticStatus": [1, "x", true]}}') == (
+        1,
+        None,
+        None,
+    )
+    # 0 closed, 1 open as Hikvision names them; the option turns that round.
+    assert door_contacts.is_open((0, 1), 1, inverted=False) is False
+    assert door_contacts.is_open((0, 1), 2, inverted=False) is True
+    assert door_contacts.is_open((0, 1), 2, inverted=True) is False
+    # Wiring faults (short or broken circuit) and doors the answer has no value for: unknown.
+    assert door_contacts.is_open((2,), 1, inverted=False) is None
+    assert door_contacts.is_open((0,), 2, inverted=False) is None
+    assert door_contacts.is_open(None, 1, inverted=False) is None
+
+
+async def _door_station(hass: HomeAssistant, serve, door_caps: str, work_status: str | None):
+    device = FakeDevice("camera_g2")
+    device.documents.update(
+        {
+            "/ISAPI/System/deviceInfo": DEVICE_INFO_INTERCOM,
+            "/ISAPI/VideoIntercom/capabilities": INTERCOM_CAPS,
+            "/ISAPI/AccessControl/RemoteControl/door/capabilities": door_caps,
+            "/ISAPI/VideoIntercom/callStatus?format=json": json.dumps(
+                {"CallStatus": {"status": "idle"}}
+            ),
+        }
+    )
+    if work_status is not None:
+        device.documents[door_contacts.PATH] = work_status
+    server = await serve(device)
+    entry = device_entry(server, device)
+    entry.add_to_hass(hass)
+    await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    return device, entry
+
+
+async def test_door_contact_sensor(hass: HomeAssistant, serve) -> None:
+    """The door contact follows magneticStatus on every intercom poll (#105)."""
+    device, entry = await _door_station(hass, serve, DOOR_CAPS, _work_status(0, 0))
+    bridge: DeviceBridge = entry.runtime_data
+    # The device answers for two doors, the door station has one: one sensor.
+    assert bridge.profile.door_contacts == (1,)
+    contact = _entity(hass, entry, "binary_sensor", "_door_contact_1")
+    assert contact.translation_key == "door_contact"
+    state = hass.states.get(contact.entity_id)
+    assert state.state == STATE_OFF
+    assert state.attributes["device_class"] == "door"
+
+    device.documents[door_contacts.PATH] = _work_status(1, 0)
+    await bridge.async_poll_intercom()
+    await hass.async_block_till_done()
+    assert hass.states.get(contact.entity_id).state == STATE_ON
+
+    # A wiring fault says nothing about the door.
+    device.documents[door_contacts.PATH] = _work_status(3, 0)
+    await bridge.async_poll_intercom()
+    await hass.async_block_till_done()
+    assert hass.states.get(contact.entity_id).state == STATE_UNKNOWN
+
+    # Wired the other way round: the option turns the reading round (the entry reloads).
+    device.documents[door_contacts.PATH] = _work_status(0, 0)
+    form = await hass.config_entries.options.async_init(entry.entry_id)
+    assert OPT_DOOR_CONTACT_INVERTED in form["data_schema"].schema
+    result = await hass.config_entries.options.async_configure(
+        form["flow_id"], {**_option_defaults(form), OPT_DOOR_CONTACT_INVERTED: True}
+    )
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    await hass.async_block_till_done()
+    assert entry.options[OPT_DOOR_CONTACT_INVERTED] is True
+    assert hass.states.get(contact.entity_id).state == STATE_ON
+
+    await hass.config_entries.async_unload(entry.entry_id)
+    await hass.async_block_till_done()
+
+
+def _option_defaults(form) -> dict:
+    """The values the options form fills in by itself."""
+    values = {}
+    for key in form["data_schema"].schema:
+        default = getattr(key, "default", vol.UNDEFINED)
+        if default is not vol.UNDEFINED:
+            values[str(key)] = default()
+    return values
+
+
+async def test_door_contacts_numbered(hass: HomeAssistant, serve) -> None:
+    _device, entry = await _door_station(hass, serve, DOOR_CAPS_MULTI, _work_status(0, 1))
+    one = _entity(hass, entry, "binary_sensor", "_door_contact_1")
+    two = _entity(hass, entry, "binary_sensor", "_door_contact_2")
+    assert one.translation_key == two.translation_key == "door_contact_numbered"
+    assert hass.states.get(one.entity_id).state == STATE_OFF
+    assert hass.states.get(two.entity_id).state == STATE_ON
+    await hass.config_entries.async_unload(entry.entry_id)
+    await hass.async_block_till_done()
+
+
+async def test_no_door_contact_without_work_status(hass: HomeAssistant, serve) -> None:
+    """A door station without AcsWorkStatus gets no sensor and no option for it."""
+    _device, entry = await _door_station(hass, serve, DOOR_CAPS, None)
+    assert entry.runtime_data.profile.door_contacts == ()
+    assert not any(
+        item.unique_id.endswith("_door_contact_1")
+        for item in er.async_entries_for_config_entry(er.async_get(hass), entry.entry_id)
+    )
+    form = await hass.config_entries.options.async_init(entry.entry_id)
+    assert OPT_DOOR_CONTACT_INVERTED not in form["data_schema"].schema
+    await hass.config_entries.async_unload(entry.entry_id)
+    await hass.async_block_till_done()
+
+
+def _port_ids(hass: HomeAssistant, entry) -> set[str]:
+    """The alarm input and output features the entry has entities for (``input_1``)."""
+    found = set()
+    for item in er.async_entries_for_config_entry(er.async_get(hass), entry.entry_id):
+        if match := re.search(r"_((?:input|output)_\d+)$", item.unique_id):
+            found.add(match[1])
+    return found
+
+
+async def test_door_station_ports_without_state_are_left_out(hass: HomeAssistant, serve) -> None:
+    # #109: a DS-KD8003 lists its inputs (door contacts, exit buttons) and outputs (locks),
+    # but answers every IO status read with notSupport: no alarm input or output entities.
+    _device, entry = await _door_station(hass, serve, DOOR_CAPS, None)
+    profile = entry.runtime_data.profile
+    assert profile.inputs == {}
+    assert profile.outputs == {}
+    assert {port.port_id for port in profile.silent_ports} == {"1"}
+    assert _port_ids(hass, entry) == set()
+    await hass.config_entries.async_unload(entry.entry_id)
+    await hass.async_block_till_done()
+
+
+async def test_door_station_ports_with_state_stay(hass: HomeAssistant, serve) -> None:
+    # A door station that answers for its ports keeps them as alarm inputs and outputs.
+    device = FakeDevice("camera_g2")
+    device.documents.update(
+        {
+            "/ISAPI/System/deviceInfo": DEVICE_INFO_INTERCOM,
+            "/ISAPI/VideoIntercom/capabilities": INTERCOM_CAPS,
+            "/ISAPI/AccessControl/RemoteControl/door/capabilities": DOOR_CAPS,
+            "/ISAPI/VideoIntercom/callStatus?format=json": json.dumps(
+                {"CallStatus": {"status": "idle"}}
+            ),
+            "/ISAPI/System/IO/inputs/1/status": "<IOPortStatus><ioState>inactive</ioState></IOPortStatus>",
+        }
+    )
+    server = await serve(device)
+    entry = device_entry(server, device)
+    entry.add_to_hass(hass)
+    await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    profile = entry.runtime_data.profile
+    assert set(profile.inputs) == {"1"}
+    assert profile.silent_ports == []
+    assert "input_1" in _port_ids(hass, entry)
+    await hass.config_entries.async_unload(entry.entry_id)
+    await hass.async_block_till_done()
+
+
+async def test_door_station_silent_port_entities_of_earlier_versions_go(
+    hass: HomeAssistant, serve
+) -> None:
+    # Entities earlier versions made for those ports are removed from the registry.
+    device = FakeDevice("camera_g2")
+    device.documents.update(
+        {
+            "/ISAPI/System/deviceInfo": DEVICE_INFO_INTERCOM,
+            "/ISAPI/VideoIntercom/capabilities": INTERCOM_CAPS,
+            "/ISAPI/AccessControl/RemoteControl/door/capabilities": DOOR_CAPS,
+            "/ISAPI/VideoIntercom/callStatus?format=json": json.dumps(
+                {"CallStatus": {"status": "idle"}}
+            ),
+            "/ISAPI/System/IO/inputs/1/status": "<IOPortStatus><ioState>inactive</ioState></IOPortStatus>",
+        }
+    )
+    server = await serve(device)
+    entry = device_entry(server, device)
+    entry.add_to_hass(hass)
+    await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    assert "input_1" in _port_ids(hass, entry)
+    await hass.config_entries.async_unload(entry.entry_id)
+    await hass.async_block_till_done()
+
+    del device.documents["/ISAPI/System/IO/inputs/1/status"]
+    await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    assert entry.runtime_data.profile.silent_ports
+    assert _port_ids(hass, entry) == set()
     await hass.config_entries.async_unload(entry.entry_id)
     await hass.async_block_till_done()

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import struct
 
-from aiohikvision.services.scrambling import cipher_key
+from aiohikvision.services.crypto import cipher_key
 from cryptography.hazmat.primitives.ciphers import Cipher, algorithms, modes
 import pytest
 
@@ -83,6 +83,26 @@ def test_aggregation_and_wrong_code() -> None:
     assert payload(result) == b"\x78" + len(nal).to_bytes(2, "big") + nal
     with pytest.raises(LiveError, match="verification code does not fit"):
         H264Decryptor("WRONG1").feed(frame(encrypted))
+
+
+@pytest.mark.parametrize("nal", [b"\x68\xce\x3c\x80", b"\x06\x05" + b"x" * 13, b"\x09\xf0"])
+def test_short_flagged_nal_passes_unchanged(nal: bytes) -> None:
+    """Units without a full AES block stay clear in flagged packets (#112)."""
+    decryptor = H264Decryptor(CODE)
+    single = frame(nal)
+    assert decryptor.feed(single) == [single]
+    pps = b"\x68\xce\x3c\x80"
+    sps = b"\x67" + b"a" * 45
+    stap = b"\x78" + len(pps).to_bytes(2, "big") + pps
+    stap += len(encrypt(sps)).to_bytes(2, "big") + encrypt(sps)
+    (result,) = decryptor.feed(frame(stap, 2))
+    assert payload(result) == (
+        b"\x78" + len(pps).to_bytes(2, "big") + pps + len(sps).to_bytes(2, "big") + sps
+    )
+    # A long unit after the short ones is still decrypted.
+    slice_ = b"\x65" + bytes(range(200))
+    (result,) = decryptor.feed(frame(encrypt(slice_), 3))
+    assert payload(result) == slice_
 
 
 def test_incomplete_fragments_are_discarded() -> None:
