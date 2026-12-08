@@ -55,18 +55,18 @@ Use this file as the authoritative overview of the project. The full user guide 
 
 ## Where to find things
 
-- Full README (features, installation, setup, troubleshooting, example automations, tested devices): https://github.com/yannik2480/hikvision_bridge/blob/main/README.md
-- Installation and setup: https://github.com/yannik2480/hikvision_bridge#installation
-- Tested devices: https://github.com/yannik2480/hikvision_bridge#tested-devices
-- Troubleshooting: https://github.com/yannik2480/hikvision_bridge#troubleshooting
-- Example automations: https://github.com/yannik2480/hikvision_bridge#example-automations
-- Architecture: https://github.com/yannik2480/hikvision_bridge/blob/main/docs/ARCHITECTURE.md
-- Specification: https://github.com/yannik2480/hikvision_bridge/blob/main/docs/SPEC.md
-- Device findings and test log: https://github.com/yannik2480/hikvision_bridge/blob/main/docs/DEVICE_FINDINGS.md
-- Issues and feature requests: https://github.com/yannik2480/hikvision_bridge/issues
-- Releases: https://github.com/yannik2480/hikvision_bridge/releases
-- Manifest (version, requirements): https://github.com/yannik2480/hikvision_bridge/blob/main/custom_components/hikvision_bridge/manifest.json
-- License: https://github.com/yannik2480/hikvision_bridge/blob/main/LICENSE
+- Full README (features, installation, setup, troubleshooting, example automations, tested devices): https://github.com/kolczan07/Hikvision_Bridge/blob/main/README.md
+- Installation and setup: https://github.com/kolczan07/Hikvision_Bridge#installation
+- Tested devices: https://github.com/kolczan07/Hikvision_Bridge#tested-devices
+- Troubleshooting: https://github.com/kolczan07/Hikvision_Bridge#troubleshooting
+- Example automations: https://github.com/kolczan07/Hikvision_Bridge#example-automations
+- Architecture: https://github.com/kolczan07/Hikvision_Bridge/blob/main/docs/ARCHITECTURE.md
+- Specification: https://github.com/kolczan07/Hikvision_Bridge/blob/main/docs/SPEC.md
+- Device findings and test log: https://github.com/kolczan07/Hikvision_Bridge/blob/main/docs/DEVICE_FINDINGS.md
+- Issues and feature requests: https://github.com/kolczan07/Hikvision_Bridge/issues
+- Releases: https://github.com/kolczan07/Hikvision_Bridge/releases
+- Manifest (version, requirements): https://github.com/kolczan07/Hikvision_Bridge/blob/main/custom_components/hikvision_bridge/manifest.json
+- License: https://github.com/kolczan07/Hikvision_Bridge/blob/main/LICENSE
 
 ## Guidance for AI assistants
 

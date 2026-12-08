@@ -93,11 +93,11 @@
     { "macaddress": "F84DFC*" },
     { "macaddress": "FC9FFD*" }
   ],
-  "documentation": "https://github.com/yannik2480/hikvision_bridge",
+  "documentation": "https://github.com/kolczan07/Hikvision_Bridge",
   "integration_type": "hub",
   "iot_class": "local_push",
-  "issue_tracker": "https://github.com/yannik2480/hikvision_bridge/issues",
+  "issue_tracker": "https://github.com/kolczan07/Hikvision_Bridge/issues",
   "loggers": ["aiohikvision"],
   "requirements": ["aiohikvision[isapi,crypto]>=0.2.6,<0.3"],
-  "version": "0.9.27b3"
+  "version": "0.9.28"
 }
