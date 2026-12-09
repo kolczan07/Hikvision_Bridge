@@ -82,6 +82,20 @@ async def test_refused_write_is_retried_at_the_section_path() -> None:
     assert patched.await_args.args[2] == {"supplementLightMode": "colorVuWhiteLight"}
 
 
+async def test_a_recorder_that_took_a_document_gets_it_first() -> None:
+    link = _Link()
+    first = AsyncMock(side_effect=_refused())
+    with (
+        patch.object(image_fallback.image, "write", first),
+        patch.object(image_fallback, "patch_and_verify", AsyncMock(side_effect=_refused())),
+    ):
+        await image_fallback.write(link, "2", "brightness", "brightnessLevel", "46")
+        link.value = "33"
+        await image_fallback.write(link, "2", "brightness", "brightnessLevel", "46")
+    assert first.await_count == 1
+    assert len(link.writes) == 2
+
+
 async def test_accepted_write_is_not_repeated() -> None:
     patched = AsyncMock()
     link = _Link()

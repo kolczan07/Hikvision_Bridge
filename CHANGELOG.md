@@ -2,6 +2,10 @@
 
 Fork of [yannik2480/hikvision_bridge](https://github.com/yannik2480/hikvision_bridge). Updates come from this repository; changes of the original are merged in.
 
+## 0.9.32
+
+- Image settings behind a recorder: a recorder that took the channel document after refusing the library's write gets that document first from then on, so a setting is not refused and retried every time (the recorder's refusals of the library's write come and go).
+
 ## 0.9.31
 
 - Image settings behind a recorder, colour settings (brightness, contrast, saturation, ...): the recorder's web page writes a small `ImageChannel` document at `/ISAPI/Image/channels/<ch>`; a write the recorder refused is now tried that way too, after the section path of 0.9.30. The log shows `Retrying the image setting ... as a channel document`.

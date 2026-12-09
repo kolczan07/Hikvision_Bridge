@@ -13,6 +13,7 @@ from __future__ import annotations
 
 from dataclasses import replace
 import logging
+from weakref import WeakSet
 from xml.etree import ElementTree as ET
 
 from aiohikvision.isapi.wire.faults import DeviceRejected
@@ -24,6 +25,10 @@ from aiohikvision.services.write import VerifyMismatch, patch_and_verify, reads_
 from defusedxml.ElementTree import fromstring
 
 _LOGGER = logging.getLogger(__name__)
+# Recorders (their links) that took a channel document after refusing the library's write: their
+# image settings are written that way first from then on, as the library's write is refused there
+# again and again (and at times accepted), each refusal costing a round trip.
+_DOCUMENT_FIRST: WeakSet[IsapiLink] = WeakSet()
 _REFUSED = 400
 # What the channel document of a write has besides the section (the way the web page writes).
 _HEAD = ("id", "enabled", "videoInputID")
@@ -87,6 +92,13 @@ async def _write_channel(
 
 async def write(link: IsapiLink, channel_id: str, key: str, field: str, value: str) -> None:
     """Write an image setting; where the recorder refuses it, the ways of its web page."""
+    if link in _DOCUMENT_FIRST:
+        try:
+            await _write_channel(link, channel_id, key, field, value)
+            return
+        except DeviceRejected as err:
+            if err.status != _REFUSED:
+                raise
     try:
         await image.write(link, channel_id, key, field, value)
         return
@@ -105,6 +117,7 @@ async def write(link: IsapiLink, channel_id: str, key: str, field: str, value: s
                 raise
     _LOGGER.debug("Retrying the image setting %s as a channel document", key)
     await _write_channel(link, channel_id, key, field, value)
+    _DOCUMENT_FIRST.add(link)
 
 
 def install() -> None:
