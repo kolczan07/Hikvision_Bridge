@@ -2,6 +2,10 @@
 
 Fork of [yannik2480/hikvision_bridge](https://github.com/yannik2480/hikvision_bridge). Updates come from this repository; changes of the original are merged in.
 
+## 0.9.30
+
+- Image settings (brightness, contrast, supplement light, ...) of a camera behind a recorder: when the recorder refuses the write (HTTP 400, invalidContent), it is tried once more at the sub-resource named as its section (`SupplementLight`, `Color`), which is what the recorder's own web page writes. Experimental; the log line `Retrying the image setting` shows when it happens.
+
 ## 0.9.29
 
 - Based on the original 0.9.27b3 (door station access entries, DHCP discovery, schedule holidays, device triggers, restart action, encrypted H.264 fix, aiohikvision 0.2.6).

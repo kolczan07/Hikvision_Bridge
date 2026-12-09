@@ -99,5 +99,5 @@
   "issue_tracker": "https://github.com/kolczan07/Hikvision_Bridge/issues",
   "loggers": ["aiohikvision"],
   "requirements": ["aiohikvision[isapi,crypto]>=0.2.6,<0.3"],
-  "version": "0.9.29"
+  "version": "0.9.30"
 }
