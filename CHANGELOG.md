@@ -2,6 +2,10 @@
 
 Fork of [yannik2480/hikvision_bridge](https://github.com/yannik2480/hikvision_bridge). Updates come from this repository; changes of the original are merged in.
 
+## 0.9.31
+
+- Image settings behind a recorder, colour settings (brightness, contrast, saturation, ...): the recorder's web page writes a small `ImageChannel` document at `/ISAPI/Image/channels/<ch>`; a write the recorder refused is now tried that way too, after the section path of 0.9.30. The log shows `Retrying the image setting ... as a channel document`.
+
 ## 0.9.30
 
 - Image settings (brightness, contrast, supplement light, ...) of a camera behind a recorder: when the recorder refuses the write (HTTP 400, invalidContent), it is tried once more at the sub-resource named as its section (`SupplementLight`, `Color`), which is what the recorder's own web page writes. Experimental; the log line `Retrying the image setting` shows when it happens.
