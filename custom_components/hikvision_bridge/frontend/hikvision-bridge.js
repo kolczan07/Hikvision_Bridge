@@ -728,6 +728,11 @@ class Timeline {
     this.viewStart = Math.max(lo, Math.min(hi, time - this.span / 2));
   }
 
+  // The view with `time` in its middle, even where that is past the ends of the day.
+  hold(time) {
+    this.viewStart = time - this.span / 2;
+  }
+
   zoom(direction, at) {
     const index = ZOOMS.indexOf(this.span);
     const next = ZOOMS[Math.max(0, Math.min(ZOOMS.length - 1, (index < 0 ? 0 : index) + direction))];
@@ -3182,6 +3187,7 @@ class Viewer {
     if (this.player.decodeProblem()) this.onDecodeError(this.video.error);
     if (target && (!target.done || this.player.base == null || this.video.seeking)) {
       this.timeline.playhead = target.time;
+      if (this.timeline.span < DAY && this.timeline.followPlayhead) this.timeline.hold(target.time);
       this.timeline.draw();
       return;
     }
@@ -3190,11 +3196,9 @@ class Viewer {
     if (position != null && this.camera) {
       if (this.mode === "playback" || isoDay(this.day) === isoDay(new Date())) {
         this.timeline.playhead = position;
-        // Follow the playhead when zoomed in, unless the user has panned or zoomed by hand.
-        if (this.timeline.span < DAY && this.timeline.followPlayhead) {
-          const { viewStart, span } = this.timeline;
-          if (position < viewStart || position > viewStart + span * 0.9) this.timeline.center(position);
-        }
+        // Zoomed in, the playhead stands in the middle and the recordings slide under it, as in
+        // Hik-Connect, unless the user has panned or zoomed by hand.
+        if (this.timeline.span < DAY && this.timeline.followPlayhead) this.timeline.hold(position);
         this.timeline.draw();
       }
       // Events are read as the video plays through them, not while it still loads or is paused

@@ -2,6 +2,10 @@
 
 Fork of [yannik2480/hikvision_bridge](https://github.com/yannik2480/hikvision_bridge). Updates come from this repository; changes of the original are merged in.
 
+## 0.9.34
+
+- Timeline, zoomed in: the time marker stays in the middle and the recordings slide under it during playback, as in Hik-Connect, instead of the marker running across the timeline. Scrolling or zooming by hand still stops the following for a while.
+
 ## 0.9.33
 
 - Synced with the original 0.9.28: PTZ buttons on the live picture and zoom/focus through an older recorder's proxy (#101), the zero channel of a recorder as a camera (#119), polls stop with Home Assistant (#120), door station card numbers, access code names and motion sensor (#105, #109), encrypted H.264 fix (#112), alarm server posts of channel 33 and up (#114), aiohikvision up to 0.2.11, new README.
