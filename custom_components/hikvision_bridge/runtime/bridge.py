@@ -58,11 +58,12 @@ from ..const import (
     STREAM_SOURCE_RECORDER,
     SUBENTRY_CHANNEL_LINK,
 )
-from . import access, door_contacts, event_log, identity, raw_events, recordings
+from . import access, door_contacts, event_log, identity, ptz_proxy, raw_events, recordings
 from .faults import BridgeFault
 from .hookin import webhook_wanted
 from .live import LiveRelay
 from .profile import (
+    ChannelSource,
     CloudLinkState,
     DeviceProfile,
     ImageCapability,
@@ -312,7 +313,7 @@ class DeviceBridge:
         profile.health = await read_status(self.link, memory_in_mb=records) is not None
         if records:
             profile.recording = bool(await read_recording(self.link))
-        armed = await IO(self.link).armed()
+        armed = await IO(self.link).armed() or {}
         profile.armable_inputs = tuple(p for p in armed if p in profile.inputs)
         profile.holidays = await self._read_holidays()
         for channel in profile.channels.values():
@@ -336,11 +337,20 @@ class DeviceBridge:
                     )
                 channel.image = found
                 channel.ptz = await _ptz_capability(link, remote)
+                if (
+                    channel.ptz is None
+                    and link is self.link
+                    and profile.shape.records
+                    and channel.source == ChannelSource.PROXY
+                    and await ptz_proxy.has_proxy_ptz(link, remote)
+                ):
+                    # Older recorders zoom and focus their cameras only through proxy calls.
+                    channel.ptz = PtzProfile(pan_tilt=False, zoom=True, proxy=True)
                 if link is not self.link:
                     status = await read_status(link, memory_in_mb=False)
                     channel.health = status is not None
                     channel.storage = storage_units(await Storage(link).disks())
-                    channel.armable_inputs = tuple(await IO(link).armed())
+                    channel.armable_inputs = tuple(await IO(link).armed() or ())
             except (BadCredentials, LockedOut) as err:
                 if self.is_main_link_fault(channel_id):
                     raise
@@ -437,7 +447,10 @@ class DeviceBridge:
 
     def schedule_audit(self) -> None:
         self.entry.async_create_background_task(self.hass, self.async_run_audit(), "audit")
-        unsubscribe = async_track_time_interval(self.hass, self._audit_tick, AUDIT_INTERVAL)
+        # All polls stop with Home Assistant: its HTTP session closes before the timers do (#120).
+        unsubscribe = async_track_time_interval(
+            self.hass, self._audit_tick, AUDIT_INTERVAL, cancel_on_shutdown=True
+        )
         self._unsubs.append(unsubscribe)
         self.entry.async_on_unload(unsubscribe)
 
@@ -519,7 +532,9 @@ class DeviceBridge:
         if caps is None or not (caps.has_call_status or self.profile.door_contacts):
             return
         self.entry.async_create_task(self.hass, self.async_poll_intercom(), "intercom_poll")
-        unsubscribe = async_track_time_interval(self.hass, self._intercom_tick, INTERCOM_INTERVAL)
+        unsubscribe = async_track_time_interval(
+            self.hass, self._intercom_tick, INTERCOM_INTERVAL, cancel_on_shutdown=True
+        )
         self._unsubs.append(unsubscribe)
         self.entry.async_on_unload(unsubscribe)
 
@@ -575,7 +590,10 @@ class DeviceBridge:
         self.entry.async_create_task(self.hass, self.async_poll_access_log(), "access_log")
         seconds = float(self.entry.options.get(OPT_ACCESS_LOG_SECONDS, DEFAULT_ACCESS_LOG_SECONDS))
         self._access_log_unsub = async_track_time_interval(
-            self.hass, self._access_log_tick, timedelta(seconds=seconds)
+            self.hass,
+            self._access_log_tick,
+            timedelta(seconds=seconds),
+            cancel_on_shutdown=True,
         )
         self._unsubs.append(self._stop_access_log)
 
@@ -618,6 +636,16 @@ class DeviceBridge:
         ringing_polled = self.profile.intercom is not None and self.profile.intercom.has_call_status
         zone = await self._device_zone() if frames else None
         for frame in (access.zoned(frame, zone) for frame in frames):
+            if access.is_own_operation(frame):
+                # A login, a status read and the like: the router drops it, so the log says so
+                # instead of listing it like an event (#109).
+                _LOGGER.debug(
+                    "Access event log of %s: %s (%s) left out, an operation on the device",
+                    self.link.endpoint.host,
+                    frame.raw_type,
+                    frame.description,
+                )
+                continue
             _LOGGER.debug(
                 "Access event log of %s: %s (%s)",
                 self.link.endpoint.host,

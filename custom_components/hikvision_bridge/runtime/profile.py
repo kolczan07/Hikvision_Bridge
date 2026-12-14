@@ -102,6 +102,8 @@ class PtzProfile:
     pan_tilt: bool
     zoom: bool
     presets: dict[str, str] = field(default_factory=dict)
+    # Zoom and focus through the recorder's proxy calls (older recorders, #101).
+    proxy: bool = False
 
     @property
     def directions(self) -> list[str]:
@@ -110,6 +112,8 @@ class PtzProfile:
             result.extend(("pan_left", "pan_right", "tilt_up", "tilt_down"))
         if self.zoom:
             result.extend(("zoom_in", "zoom_out"))
+        if self.proxy:
+            result.extend(("focus_plus", "focus_minus", "autofocus"))
         return result
 
 
@@ -236,6 +240,8 @@ class DeviceProfile:
     # Ports a door station lists but serves no state for; left out as entities (#109).
     silent_ports: list[BridgePort] = field(default_factory=list)
     talk: TalkChannel | None = None
+    # The recorder's zero channel, its cameras in one picture, is switched on (#119).
+    zero_channel: bool = False
     # Holidays of the device's recording and arming schedules (System/Holidays).
     holidays: tuple[Holiday, ...] = ()
 

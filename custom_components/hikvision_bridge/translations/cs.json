@@ -423,6 +423,9 @@
       },
       "third_stream": {
         "name": "Třetí stream"
+      },
+      "zero_channel": {
+        "name": "Kombinovaný pohled"
       }
     },
     "event": {
@@ -565,6 +568,15 @@
       },
       "ptz_zoom_out": {
         "name": "PTZ oddálit"
+      },
+      "ptz_focus_plus": {
+        "name": "PTZ ostření +"
+      },
+      "ptz_focus_minus": {
+        "name": "PTZ ostření -"
+      },
+      "ptz_autofocus": {
+        "name": "PTZ automatické ostření"
       },
       "open_door": {
         "name": "Otevřít dveře"
@@ -860,7 +872,7 @@
     },
     "event_slots_full": {
       "title": "{source}: proud událostí odmítnut, všechna místa obsazena",
-      "description": "Zařízení odmítá proud událostí s kódem deployExceedMax: všechna jeho místa pro proud událostí (aktivace) jsou obsazena. Místo drží jiný klient (otevřené webové rozhraní, jiný program), nebo si ho zařízení ponechalo pro dřívější spojení, jak to dělají některé rekordéry po restartu Home Assistant. Události nepřicházejí, dokud se místo neuvolní; integrace to dál zkouší. Restart zařízení místo uvolní. Cesta událostí přes webhook v možnostech žádné místo nepotřebuje."
+      "description": "Zařízení odmítá proud událostí s kódem deployExceedMax: všechna jeho místa pro proud událostí (aktivace) jsou obsazena. Místo drží jiný klient (otevřené webové rozhraní, jiný program), nebo si ho zařízení ponechalo pro dřívější spojení, jak to dělají některé rekordéry po restartu Home Assistant. Události nepřicházejí, dokud se místo neuvolní; integrace to dál zkouší. Restart zařízení místo uvolní. Cesta událostí přes webhook v možnostech žádné místo nepotřebuje. Protokol zařízení ukazuje, který klient obsadil místo: záznamy \"Alarm Arming\" (aktivace) uvádějí IP adresu klienta."
     }
   },
   "exceptions": {
@@ -1018,6 +1030,16 @@
         "event": "Událost",
         "manual": "Ručně",
         "other": "Ostatní"
+      }
+    },
+    "recording_legend": {
+      "options": {
+        "continuous": "Nepřetržitý záznam",
+        "motion": "Záznam pohybu",
+        "alarm": "Záznam z alarmového vstupu",
+        "event": "Záznam události",
+        "manual": "Ruční záznam",
+        "other": "Ostatní záznam"
       }
     },
     "ui": {

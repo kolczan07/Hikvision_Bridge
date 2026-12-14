@@ -2,6 +2,11 @@
 
 Fork of [yannik2480/hikvision_bridge](https://github.com/yannik2480/hikvision_bridge). Updates come from this repository; changes of the original are merged in.
 
+## 0.9.33
+
+- Synced with the original 0.9.28: PTZ buttons on the live picture and zoom/focus through an older recorder's proxy (#101), the zero channel of a recorder as a camera (#119), polls stop with Home Assistant (#120), door station card numbers, access code names and motion sensor (#105, #109), encrypted H.264 fix (#112), alarm server posts of channel 33 and up (#114), aiohikvision up to 0.2.11, new README.
+- Kept: per-detection cards with pictures and image settings behind a recorder.
+
 ## 0.9.32
 
 - Image settings behind a recorder: a recorder that took the channel document after refusing the library's write gets that document first from then on, so a setting is not refused and retried every time (the recorder's refusals of the library's write come and go).

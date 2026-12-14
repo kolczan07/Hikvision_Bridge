@@ -423,6 +423,9 @@
       },
       "third_stream": {
         "name": "Terceiro stream"
+      },
+      "zero_channel": {
+        "name": "Visualização combinada"
       }
     },
     "event": {
@@ -565,6 +568,15 @@
       },
       "ptz_zoom_out": {
         "name": "PTZ afastar"
+      },
+      "ptz_focus_plus": {
+        "name": "PTZ foco +"
+      },
+      "ptz_focus_minus": {
+        "name": "PTZ foco -"
+      },
+      "ptz_autofocus": {
+        "name": "PTZ foco automático"
       },
       "open_door": {
         "name": "Abrir porta"
@@ -860,7 +872,7 @@
     },
     "event_slots_full": {
       "title": "{source}: fluxo de eventos recusado, todas as vagas ocupadas",
-      "description": "O dispositivo recusa o fluxo de eventos com deployExceedMax: todas as vagas do fluxo de eventos (armar) estão ocupadas. Outro cliente ocupa a vaga (uma interface web aberta, outro programa), ou o dispositivo a manteve para uma conexão anterior, como alguns gravadores fazem após reiniciar o Home Assistant. Os eventos ficam parados até haver uma vaga livre; a integração continua tentando. Reiniciar o dispositivo libera a vaga. O caminho de eventos por webhook nas opções não precisa de vaga."
+      "description": "O dispositivo recusa o fluxo de eventos com deployExceedMax: todas as vagas do fluxo de eventos (armar) estão ocupadas. Outro cliente ocupa a vaga (uma interface web aberta, outro programa), ou o dispositivo a manteve para uma conexão anterior, como alguns gravadores fazem após reiniciar o Home Assistant. Os eventos ficam parados até haver uma vaga livre; a integração continua tentando. Reiniciar o dispositivo libera a vaga. O caminho de eventos por webhook nas opções não precisa de vaga. O log do dispositivo mostra qual cliente ocupou uma vaga: as entradas \"Alarm Arming\" (armar) indicam cada uma o endereço IP do cliente."
     }
   },
   "exceptions": {
@@ -1018,6 +1030,16 @@
         "event": "Evento",
         "manual": "Manual",
         "other": "Outra"
+      }
+    },
+    "recording_legend": {
+      "options": {
+        "continuous": "Gravação contínua",
+        "motion": "Gravação por movimento",
+        "alarm": "Gravação por entrada de alarme",
+        "event": "Gravação por evento",
+        "manual": "Gravação manual",
+        "other": "Outra gravação"
       }
     },
     "ui": {

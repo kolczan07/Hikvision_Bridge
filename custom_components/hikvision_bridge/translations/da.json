@@ -423,6 +423,9 @@
       },
       "third_stream": {
         "name": "Tredje stream"
+      },
+      "zero_channel": {
+        "name": "Kombineret visning"
       }
     },
     "event": {
@@ -565,6 +568,15 @@
       },
       "ptz_zoom_out": {
         "name": "PTZ zoom ud"
+      },
+      "ptz_focus_plus": {
+        "name": "PTZ fokus +"
+      },
+      "ptz_focus_minus": {
+        "name": "PTZ fokus -"
+      },
+      "ptz_autofocus": {
+        "name": "PTZ autofokus"
       },
       "open_door": {
         "name": "Åbn dør"
@@ -860,7 +872,7 @@
     },
     "event_slots_full": {
       "title": "{source}: hændelsesstrøm afvist, alle pladser optaget",
-      "description": "Enheden afviser hændelsesstrømmen med deployExceedMax: alle dens pladser til hændelsesstrømmen (tilkobling) er optaget. En anden klient holder pladsen (en åben webgrænseflade, et andet program), eller enheden har beholdt den til en tidligere forbindelse, som nogle optagere gør efter en genstart af Home Assistant. Der kommer ingen hændelser, før en plads er ledig; integrationen bliver ved med at prøve. En genstart af enheden frigør pladsen. Webhook-hændelsesvejen i indstillingerne kræver ingen plads."
+      "description": "Enheden afviser hændelsesstrømmen med deployExceedMax: alle dens pladser til hændelsesstrømmen (tilkobling) er optaget. En anden klient holder pladsen (en åben webgrænseflade, et andet program), eller enheden har beholdt den til en tidligere forbindelse, som nogle optagere gør efter en genstart af Home Assistant. Der kommer ingen hændelser, før en plads er ledig; integrationen bliver ved med at prøve. En genstart af enheden frigør pladsen. Webhook-hændelsesvejen i indstillingerne kræver ingen plads. Enhedens log viser, hvilken klient der har taget en plads: posterne \"Alarm Arming\" (tilkobling) angiver hver klientens IP-adresse."
     }
   },
   "exceptions": {
@@ -1018,6 +1030,16 @@
         "event": "Hændelse",
         "manual": "Manuel",
         "other": "Andet"
+      }
+    },
+    "recording_legend": {
+      "options": {
+        "continuous": "Kontinuerlig optagelse",
+        "motion": "Bevægelsesoptagelse",
+        "alarm": "Alarmindgangsoptagelse",
+        "event": "Hændelsesoptagelse",
+        "manual": "Manuel optagelse",
+        "other": "Anden optagelse"
       }
     },
     "ui": {

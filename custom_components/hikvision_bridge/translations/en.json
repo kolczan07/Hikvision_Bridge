@@ -423,6 +423,9 @@
       },
       "third_stream": {
         "name": "Third stream"
+      },
+      "zero_channel": {
+        "name": "Combined view"
       }
     },
     "event": {
@@ -565,6 +568,15 @@
       },
       "ptz_zoom_out": {
         "name": "PTZ zoom out"
+      },
+      "ptz_focus_plus": {
+        "name": "PTZ focus +"
+      },
+      "ptz_focus_minus": {
+        "name": "PTZ focus -"
+      },
+      "ptz_autofocus": {
+        "name": "PTZ autofocus"
       },
       "open_door": {
         "name": "Open door"
@@ -860,7 +872,7 @@
     },
     "event_slots_full": {
       "title": "{source}: event stream refused, all slots taken",
-      "description": "The device refuses the event stream with deployExceedMax: all its event stream (arming) slots are taken. Another client holds the slot (an open web interface, another program), or the device kept it for an earlier connection, as some recorders do after Home Assistant restarts. Events stay off until a slot is free; the integration keeps retrying. Rebooting the device frees the slot. The webhook event path in the options needs no slot."
+      "description": "The device refuses the event stream with deployExceedMax: all its event stream (arming) slots are taken. Another client holds the slot (an open web interface, another program), or the device kept it for an earlier connection, as some recorders do after Home Assistant restarts. Events stay off until a slot is free; the integration keeps retrying. Rebooting the device frees the slot. The webhook event path in the options needs no slot. The device's log shows which client took a slot: look for \"Alarm Arming\" entries, each names the client's IP address."
     }
   },
   "exceptions": {
@@ -1018,6 +1030,16 @@
         "event": "Event",
         "manual": "Manual",
         "other": "Other"
+      }
+    },
+    "recording_legend": {
+      "options": {
+        "continuous": "Continuous recording",
+        "motion": "Motion recording",
+        "alarm": "Alarm input recording",
+        "event": "Event recording",
+        "manual": "Manual recording",
+        "other": "Other recording"
       }
     },
     "ui": {

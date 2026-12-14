@@ -17,8 +17,12 @@ from homeassistant.const import STATE_OFF, STATE_ON, STATE_UNAVAILABLE, STATE_UN
 from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import FlowResultType
 from homeassistant.helpers import entity_registry as er
+from homeassistant.util import dt as dt_util
 import pytest
-from pytest_homeassistant_custom_component.common import async_capture_events
+from pytest_homeassistant_custom_component.common import (
+    async_capture_events,
+    async_fire_time_changed,
+)
 import voluptuous as vol
 
 from custom_components.hikvision_bridge.const import (
@@ -468,6 +472,37 @@ async def test_door_station_logged_motion_is_motion_not_access(hass: HomeAssista
     await hass.async_block_till_done()
 
 
+async def test_door_station_without_motion_trigger_has_a_motion_sensor(
+    hass: HomeAssistant, serve
+) -> None:
+    # #109: the DS-KD8003-IME1(B) lists no motion trigger, but logs its camera's motion.
+    device = FakeDevice("camera_g2")
+    device.documents.update(
+        {
+            "/ISAPI/System/deviceInfo": DEVICE_INFO_INTERCOM,
+            "/ISAPI/VideoIntercom/capabilities": INTERCOM_CAPS,
+            "/ISAPI/AccessControl/RemoteControl/door/capabilities": DOOR_CAPS,
+            "/ISAPI/VideoIntercom/callStatus?format=json": json.dumps(
+                {"CallStatus": {"status": "idle"}}
+            ),
+        }
+    )
+    device.overrides["/ISAPI/Event/triggers"] = (404, "")
+    _access_log(device, [_log_entry(1, 5, 75)])
+    server = await serve(device)
+    entry = device_entry(server, device)
+    entry.add_to_hass(hass)
+    await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    bridge: DeviceBridge = entry.runtime_data
+    assert Kind.MOTION in bridge.profile.channels["1"].kinds
+    motion = _entity(hass, entry, "binary_sensor", "_motion")
+    assert hass.states.get(motion.entity_id).state == STATE_OFF
+
+    await hass.config_entries.async_unload(entry.entry_id)
+    await hass.async_block_till_done()
+
+
 async def test_door_station_stream_access_event_reaches_the_access_event_entity(
     hass: HomeAssistant, serve, caplog
 ) -> None:
@@ -547,9 +582,9 @@ async def test_access_log_interval_follows_the_option(
     scheduled: list[timedelta] = []
     real = bridge_mod.async_track_time_interval
 
-    def spy(hass_, action, interval):
+    def spy(hass_, action, interval, **kwargs):
         scheduled.append(interval)
-        return real(hass_, action, interval)
+        return real(hass_, action, interval, **kwargs)
 
     monkeypatch.setattr(bridge_mod, "async_track_time_interval", spy)
     device = FakeDevice("camera_g2")
@@ -817,3 +852,45 @@ async def test_door_station_silent_port_entities_of_earlier_versions_go(
     assert _port_ids(hass, entry) == set()
     await hass.config_entries.async_unload(entry.entry_id)
     await hass.async_block_till_done()
+
+
+async def test_polls_stop_with_home_assistant(
+    hass: HomeAssistant, serve, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # Home Assistant closes its HTTP session while stopping, without unloading the entry: a poll
+    # started after that failed with "Session is closed" (#120).
+    device = FakeDevice("camera_g2")
+    device.documents.update(
+        {
+            "/ISAPI/System/deviceInfo": DEVICE_INFO_INTERCOM,
+            "/ISAPI/VideoIntercom/capabilities": INTERCOM_CAPS,
+            "/ISAPI/AccessControl/RemoteControl/door/capabilities": DOOR_CAPS,
+            "/ISAPI/VideoIntercom/callStatus?format=json": json.dumps(
+                {"CallStatus": {"status": "idle"}}
+            ),
+        }
+    )
+    started: list[str] = []
+    for name in ("async_poll_intercom", "async_poll_access_log", "async_run_audit"):
+
+        async def poll(_bridge: DeviceBridge, name: str = name) -> None:
+            started.append(name)
+
+        monkeypatch.setattr(DeviceBridge, name, poll)
+    server = await serve(device)
+    entry = device_entry(server, device)
+    entry.add_to_hass(hass)
+    await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+
+    later = dt_util.utcnow() + bridge_mod.AUDIT_INTERVAL + timedelta(minutes=1)
+    started.clear()
+    async_fire_time_changed(hass, later)
+    await hass.async_block_till_done()
+    assert set(started) == {"async_poll_intercom", "async_poll_access_log", "async_run_audit"}
+
+    started.clear()
+    await hass.async_stop(force=True)
+    async_fire_time_changed(hass, later + bridge_mod.AUDIT_INTERVAL)
+    await asyncio.sleep(0)
+    assert started == []

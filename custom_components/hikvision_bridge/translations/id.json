@@ -423,6 +423,9 @@
       },
       "third_stream": {
         "name": "Stream ketiga"
+      },
+      "zero_channel": {
+        "name": "Tampilan gabungan"
       }
     },
     "event": {
@@ -565,6 +568,15 @@
       },
       "ptz_zoom_out": {
         "name": "PTZ perkecil"
+      },
+      "ptz_focus_plus": {
+        "name": "PTZ fokus +"
+      },
+      "ptz_focus_minus": {
+        "name": "PTZ fokus -"
+      },
+      "ptz_autofocus": {
+        "name": "PTZ fokus otomatis"
       },
       "open_door": {
         "name": "Buka pintu"
@@ -860,7 +872,7 @@
     },
     "event_slots_full": {
       "title": "{source}: aliran peristiwa ditolak, semua slot terpakai",
-      "description": "Perangkat menolak aliran peristiwa dengan deployExceedMax: semua slot aliran peristiwa (arming) terpakai. Klien lain memegang slot itu (antarmuka web yang terbuka, program lain), atau perangkat menyimpannya untuk koneksi sebelumnya, seperti yang dilakukan beberapa perekam setelah Home Assistant dimulai ulang. Peristiwa tidak masuk sampai ada slot kosong; integrasi terus mencoba. Memulai ulang perangkat membebaskan slot. Jalur peristiwa webhook di opsi tidak memerlukan slot."
+      "description": "Perangkat menolak aliran peristiwa dengan deployExceedMax: semua slot aliran peristiwa (arming) terpakai. Klien lain memegang slot itu (antarmuka web yang terbuka, program lain), atau perangkat menyimpannya untuk koneksi sebelumnya, seperti yang dilakukan beberapa perekam setelah Home Assistant dimulai ulang. Peristiwa tidak masuk sampai ada slot kosong; integrasi terus mencoba. Memulai ulang perangkat membebaskan slot. Jalur peristiwa webhook di opsi tidak memerlukan slot. Log perangkat menunjukkan klien mana yang mengambil tempat: setiap entri \"Alarm Arming\" (mempersenjatai) mencantumkan alamat IP klien."
     }
   },
   "exceptions": {
@@ -1018,6 +1030,16 @@
         "event": "Peristiwa",
         "manual": "Manual",
         "other": "Lainnya"
+      }
+    },
+    "recording_legend": {
+      "options": {
+        "continuous": "Rekaman berkelanjutan",
+        "motion": "Rekaman gerakan",
+        "alarm": "Rekaman input alarm",
+        "event": "Rekaman peristiwa",
+        "manual": "Rekaman manual",
+        "other": "Rekaman lainnya"
       }
     },
     "ui": {
