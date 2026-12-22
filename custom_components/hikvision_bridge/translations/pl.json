@@ -350,6 +350,9 @@
     "siren": {
       "alarm": {
         "name": "Syrena alarmowa"
+      },
+      "strobe": {
+        "name": "Światło stroboskopowe"
       }
     },
     "switch": {
@@ -894,6 +897,9 @@
     "write_failed": {
       "message": "Urządzenie nie przyjęło zmiany ({reason})."
     },
+    "write_forbidden": {
+      "message": "Urządzenie nie pozwala na to kontu użytkownika integracji. Nadaj kontu to uprawnienie w urządzeniu lub użyj konta administratora."
+    },
     "unknown_device": {
       "message": "Wybrane urządzenie nie należy do Hikvision Bridge."
     },
@@ -1091,6 +1097,8 @@
         "select_camera": "Wybierz kamerę.",
         "cameras_top": "Kamery nad wideo",
         "cameras_left": "Kamery obok wideo",
+        "all_devices": "Wszystkie urządzenia",
+        "device_filter": "Pokaż kamery tego urządzenia",
         "pick_day": "Wybierz dzień",
         "previous_month": "Poprzedni miesiąc",
         "next_month": "Następny miesiąc",

@@ -350,6 +350,9 @@
     "siren": {
       "alarm": {
         "name": "صفارة الإنذار"
+      },
+      "strobe": {
+        "name": "الضوء الوامض"
       }
     },
     "switch": {
@@ -894,6 +897,9 @@
     "write_failed": {
       "message": "لم يقبل الجهاز التغيير ({reason})."
     },
+    "write_forbidden": {
+      "message": "لا يسمح الجهاز بذلك لحساب المستخدم الخاص بالتكامل. امنح الحساب هذه الصلاحية على الجهاز أو استخدم حساب مسؤول."
+    },
     "unknown_device": {
       "message": "الجهاز المحدد لا ينتمي إلى Hikvision Bridge."
     },
@@ -1091,6 +1097,8 @@
         "select_camera": "اختر كاميرا.",
         "cameras_top": "الكاميرات فوق الفيديو",
         "cameras_left": "الكاميرات بجانب الفيديو",
+        "all_devices": "كل الأجهزة",
+        "device_filter": "إظهار كاميرات جهاز",
         "pick_day": "اختر يومًا",
         "previous_month": "الشهر السابق",
         "next_month": "الشهر التالي",

@@ -350,6 +350,9 @@
     "siren": {
       "alarm": {
         "name": "Alarm sireni"
+      },
+      "strobe": {
+        "name": "Flaşör"
       }
     },
     "switch": {
@@ -894,6 +897,9 @@
     "write_failed": {
       "message": "Cihaz değişikliği kabul etmedi ({reason})."
     },
+    "write_forbidden": {
+      "message": "Cihaz, entegrasyonun kullanıcı hesabına bu işlem için izin vermiyor. Cihazda hesaba bu yetkiyi verin veya bir yönetici hesabı kullanın."
+    },
     "unknown_device": {
       "message": "Seçilen cihaz Hikvision Bridge'e ait değil."
     },
@@ -1091,6 +1097,8 @@
         "select_camera": "Bir kamera seçin.",
         "cameras_top": "Kameralar videonun üstünde",
         "cameras_left": "Kameralar videonun yanında",
+        "all_devices": "Tüm cihazlar",
+        "device_filter": "Bu cihazın kameralarını göster",
         "pick_day": "Gün seçin",
         "previous_month": "Önceki ay",
         "next_month": "Sonraki ay",

@@ -2,6 +2,11 @@
 
 Fork of [yannik2480/hikvision_bridge](https://github.com/yannik2480/hikvision_bridge). Updates come from this repository; changes of the original are merged in.
 
+## 0.9.35
+
+- Synced with the original 0.9.31: image settings a recorder leaves out of the image document are read on their own (#126), strobe light on/off (#122), the panel can show the cameras of one device only (#124), detections of cameras that fail on the event trigger list (#128), the live stream follows a channel whose direct camera link fails, live view tries WebRTC first for G.711 cameras (#132) and falls back to TCP (#131), door stations set up without reads nothing uses (#127).
+- Kept: per-detection cards with pictures, the timeline marker in the middle, and writing image settings behind a recorder.
+
 ## 0.9.34
 
 - Timeline, zoomed in: the time marker stays in the middle and the recordings slide under it during playback, as in Hik-Connect, instead of the marker running across the timeline. Scrolling or zooming by hand still stops the following for a while.

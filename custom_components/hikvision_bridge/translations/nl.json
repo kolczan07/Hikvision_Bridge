@@ -350,6 +350,9 @@
     "siren": {
       "alarm": {
         "name": "Alarmsirene"
+      },
+      "strobe": {
+        "name": "Stroboscooplicht"
       }
     },
     "switch": {
@@ -894,6 +897,9 @@
     "write_failed": {
       "message": "Het apparaat heeft de wijziging niet geaccepteerd ({reason})."
     },
+    "write_forbidden": {
+      "message": "Het apparaat staat dit niet toe voor het gebruikersaccount van de integratie. Geef het account het recht op het apparaat of gebruik een beheerdersaccount."
+    },
     "unknown_device": {
       "message": "Het gekozen apparaat hoort niet bij Hikvision Bridge."
     },
@@ -1091,6 +1097,8 @@
         "select_camera": "Kies een camera.",
         "cameras_top": "Camera's boven de video",
         "cameras_left": "Camera's naast de video",
+        "all_devices": "Alle apparaten",
+        "device_filter": "Camera's van dit apparaat tonen",
         "pick_day": "Kies een dag",
         "previous_month": "Vorige maand",
         "next_month": "Volgende maand",

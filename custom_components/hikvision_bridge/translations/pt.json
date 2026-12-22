@@ -350,6 +350,9 @@
     "siren": {
       "alarm": {
         "name": "Sirene de alarme"
+      },
+      "strobe": {
+        "name": "Luz estroboscópica"
       }
     },
     "switch": {
@@ -894,6 +897,9 @@
     "write_failed": {
       "message": "O dispositivo não aceitou a alteração ({reason})."
     },
+    "write_forbidden": {
+      "message": "O dispositivo não permite isto à conta de utilizador da integração. Conceda a permissão à conta no dispositivo ou utilize uma conta de administrador."
+    },
     "unknown_device": {
       "message": "O dispositivo selecionado não pertence ao Hikvision Bridge."
     },
@@ -1091,6 +1097,8 @@
         "select_camera": "Escolha uma câmara.",
         "cameras_top": "Câmaras acima do vídeo",
         "cameras_left": "Câmaras ao lado do vídeo",
+        "all_devices": "Todos os dispositivos",
+        "device_filter": "Mostrar as câmaras deste dispositivo",
         "pick_day": "Escolher um dia",
         "previous_month": "Mês anterior",
         "next_month": "Mês seguinte",

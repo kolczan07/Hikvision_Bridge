@@ -350,6 +350,9 @@
     "siren": {
       "alarm": {
         "name": "Sirene alarm"
+      },
+      "strobe": {
+        "name": "Lampu strobo"
       }
     },
     "switch": {
@@ -894,6 +897,9 @@
     "write_failed": {
       "message": "Perangkat tidak menerima perubahan ({reason})."
     },
+    "write_forbidden": {
+      "message": "Perangkat tidak mengizinkan ini untuk akun pengguna integrasi. Berikan hak tersebut kepada akun di perangkat, atau gunakan akun administrator."
+    },
     "unknown_device": {
       "message": "Perangkat yang dipilih bukan milik Hikvision Bridge."
     },
@@ -1091,6 +1097,8 @@
         "select_camera": "Pilih kamera.",
         "cameras_top": "Kamera di atas video",
         "cameras_left": "Kamera di samping video",
+        "all_devices": "Semua perangkat",
+        "device_filter": "Tampilkan kamera perangkat ini",
         "pick_day": "Pilih hari",
         "previous_month": "Bulan sebelumnya",
         "next_month": "Bulan berikutnya",

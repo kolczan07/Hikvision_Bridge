@@ -350,6 +350,9 @@
     "siren": {
       "alarm": {
         "name": "الارم سائرن"
+      },
+      "strobe": {
+        "name": "اسٹروب لائٹ"
       }
     },
     "switch": {
@@ -894,6 +897,9 @@
     "write_failed": {
       "message": "آلے نے تبدیلی قبول نہیں کی ({reason})۔"
     },
+    "write_forbidden": {
+      "message": "آلہ انٹیگریشن کے صارف اکاؤنٹ کو اس کی اجازت نہیں دیتا۔ آلے پر اکاؤنٹ کو یہ حق دیں، یا منتظم اکاؤنٹ استعمال کریں۔"
+    },
     "unknown_device": {
       "message": "منتخب آلہ Hikvision Bridge سے تعلق نہیں رکھتا۔"
     },
@@ -1091,6 +1097,8 @@
         "select_camera": "ایک کیمرا منتخب کریں۔",
         "cameras_top": "کیمرے ویڈیو کے اوپر",
         "cameras_left": "کیمرے ویڈیو کے ساتھ",
+        "all_devices": "تمام آلات",
+        "device_filter": "اس آلے کے کیمرے دکھائیں",
         "pick_day": "دن منتخب کریں",
         "previous_month": "پچھلا مہینہ",
         "next_month": "اگلا مہینہ",

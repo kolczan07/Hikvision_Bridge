@@ -350,6 +350,9 @@
     "siren": {
       "alarm": {
         "name": "Sirenă de alarmă"
+      },
+      "strobe": {
+        "name": "Lumină stroboscopică"
       }
     },
     "switch": {
@@ -894,6 +897,9 @@
     "write_failed": {
       "message": "Dispozitivul nu a acceptat modificarea ({reason})."
     },
+    "write_forbidden": {
+      "message": "Dispozitivul nu permite acest lucru contului de utilizator al integrării. Acordați contului dreptul pe dispozitiv sau folosiți un cont de administrator."
+    },
     "unknown_device": {
       "message": "Dispozitivul selectat nu aparține Hikvision Bridge."
     },
@@ -1091,6 +1097,8 @@
         "select_camera": "Alege o cameră.",
         "cameras_top": "Camere deasupra videoclipului",
         "cameras_left": "Camere lângă videoclip",
+        "all_devices": "Toate dispozitivele",
+        "device_filter": "Afișează camerele acestui dispozitiv",
         "pick_day": "Alegeți o zi",
         "previous_month": "Luna anterioară",
         "next_month": "Luna următoare",

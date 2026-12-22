@@ -350,6 +350,9 @@
     "siren": {
       "alarm": {
         "name": "警報サイレン"
+      },
+      "strobe": {
+        "name": "ストロボライト"
       }
     },
     "switch": {
@@ -894,6 +897,9 @@
     "write_failed": {
       "message": "デバイスが変更を受け付けませんでした（{reason}）。"
     },
+    "write_forbidden": {
+      "message": "デバイスは、この統合のユーザーアカウントにこの操作を許可していません。デバイスでアカウントに権限を付与するか、管理者アカウントを使用してください。"
+    },
     "unknown_device": {
       "message": "選択したデバイスは Hikvision Bridge に属していません。"
     },
@@ -1091,6 +1097,8 @@
         "select_camera": "カメラを選択してください。",
         "cameras_top": "カメラを動画の上に表示",
         "cameras_left": "カメラを動画の横に表示",
+        "all_devices": "すべてのデバイス",
+        "device_filter": "このデバイスのカメラを表示",
         "pick_day": "日を選択",
         "previous_month": "前の月",
         "next_month": "次の月",

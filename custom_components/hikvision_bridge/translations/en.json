@@ -350,6 +350,9 @@
     "siren": {
       "alarm": {
         "name": "Alarm siren"
+      },
+      "strobe": {
+        "name": "Strobe light"
       }
     },
     "switch": {
@@ -894,6 +897,9 @@
     "write_failed": {
       "message": "The device did not accept the change ({reason})."
     },
+    "write_forbidden": {
+      "message": "The device does not allow this for the user account of the integration. Give the account the right on the device, or use an administrator account."
+    },
     "unknown_device": {
       "message": "The selected device does not belong to Hikvision Bridge."
     },
@@ -1091,6 +1097,8 @@
         "select_camera": "Select a camera.",
         "cameras_top": "Cameras above the video",
         "cameras_left": "Cameras beside the video",
+        "all_devices": "All devices",
+        "device_filter": "Show the cameras of this device",
         "pick_day": "Choose a day",
         "previous_month": "Previous month",
         "next_month": "Next month",

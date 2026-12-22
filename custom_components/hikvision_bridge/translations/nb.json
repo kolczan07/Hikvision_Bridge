@@ -350,6 +350,9 @@
     "siren": {
       "alarm": {
         "name": "Alarmsirene"
+      },
+      "strobe": {
+        "name": "Stroboskoplys"
       }
     },
     "switch": {
@@ -894,6 +897,9 @@
     "write_failed": {
       "message": "Enheten godtok ikke endringen ({reason})."
     },
+    "write_forbidden": {
+      "message": "Enheten tillater ikke dette for integrasjonens brukerkonto. Gi kontoen rettigheten på enheten, eller bruk en administratorkonto."
+    },
     "unknown_device": {
       "message": "Den valgte enheten tilhører ikke Hikvision Bridge."
     },
@@ -1091,6 +1097,8 @@
         "select_camera": "Velg et kamera.",
         "cameras_top": "Kameraer over videoen",
         "cameras_left": "Kameraer ved siden av videoen",
+        "all_devices": "Alle enheter",
+        "device_filter": "Vis kameraene til denne enheten",
         "pick_day": "Velg en dag",
         "previous_month": "Forrige måned",
         "next_month": "Neste måned",
